@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Research Trailmap</title>
+<meta name="description" content="A free, open-source research workspace: map your research from question to evidence, read papers with a guided walkthrough, and keep a log of every decision.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap">
+<style>
+/* Single light theme by choice: a bright reading desk. */
+/* Layout: a reading desk. Ask panel left, the paper in the middle on a darker desk, saved notes in a drawer under the paper. */
+:root{
+  --bg:#eceff3; --panel:#ffffff; --panel-2:#f4f6f9; --ink:#18202b; --muted:#5b6676; --line:#d7dde5;
+  --accent:#2a4f86; --accent-ink:#ffffff; --accent-soft:#e3ebf7;
+  --hl:#f2c31b; --hl-soft:rgba(255,206,40,.45); --cite:rgba(60,135,255,.30); --cite-line:#3c87ff;
+  --desk:#d9dfe6; --ok:#2f7a4f; --warn:#9a5b00; --danger:#a23b3b;
+  --shadow:0 1px 2px rgba(20,30,45,.08),0 6px 20px rgba(20,30,45,.07);
+  --f-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --f-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+  --f-hand:"Caveat","Bradley Hand","Segoe Print",cursive;
+  --sticky:#fff1a0; --sticky-ink:#2e2810; --sticky-edge:#e6d270;
+  --k1:#2a4f86; --k2:#6a4a9e; --k3:#2f7a4f; --k4:#a8620a; --k5:#1d6b74; --k6:#9b3c68; --k7:#4f5d70; --grid:#cad2dc; --edge:#7f8b9c;
+}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--f-display);font-style:italic;font-size:22px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.brand b{font-style:normal;color:var(--accent);font-weight:500}
+.paper-pick{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 260px}
+.paper-pick select{min-width:0;flex:1;max-width:520px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.pagebox{display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.pagebox input{width:46px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);text-align:center;font-family:var(--f-mono);font-size:12px}
+.iconbtn{width:30px;height:30px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px;line-height:1}
+.iconbtn:hover{border-color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Main grid */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:12px;padding-block:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-height:0;display:flex;flex-direction:column}
+.panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 14px 8px}
+.panel-h h2{margin:0;font-family:var(--f-display);font-weight:500;font-size:19px;letter-spacing:-.01em}
+.panel-h .sub{font-size:12px;color:var(--muted)}
+
+/* Ask */
+.quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);font-size:12.5px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chat{flex:1;min-height:0;overflow:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:14px}
+.msg-q{align-self:flex-end;max-width:88%;background:var(--accent-soft);padding:8px 12px;border-radius:12px 12px 2px 12px;font-weight:500}
+.msg-q .ctx{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:4px;font-style:italic}
+.msg-a{display:flex;flex-direction:column;gap:8px}
+.msg-a .body p{margin:0 0 8px}
+.msg-a .body ul{margin:0 0 8px;padding-left:18px}
+.msg-a .status{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.dot{animation:none}}
+.cites{display:flex;flex-direction:column;gap:6px}
+.cite{display:grid;grid-template-columns:auto 1fr;gap:8px;text-align:left;padding:7px 9px;border:1px solid var(--line);border-left:3px solid var(--cite-line);border-radius:8px;background:var(--panel-2);font-size:12.5px}
+.cite:hover{border-color:var(--cite-line)}
+.cite .pg{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);white-space:nowrap;padding-top:1px}
+.cite.unverified{border-left-color:var(--warn)}
+.cite.unverified .pg{color:var(--warn)}
+.cite q{font-style:italic;color:var(--ink)}
+.cite small{display:block;color:var(--warn);font-style:normal;margin-top:2px}
+.msg-meta{font-size:11.5px;color:var(--muted)}
+.err{color:var(--danger);font-size:12.5px}
+.composer{border-top:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.ctxpill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--panel-2);border:1px dashed var(--line);border-radius:8px;padding:4px 8px}
+.ctxpill span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer textarea{width:100%;resize:none;min-height:58px;max-height:160px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-sizing:border-box}
+.composer .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.composer .hint{font-size:11.5px;color:var(--muted)}
+.notice{margin:0 14px 10px;padding:8px 10px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+
+.seg{display:flex;margin:0 14px 10px;border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;background:var(--panel-2)}
+.seg button{flex:1;white-space:nowrap;border:none;background:transparent;padding:5px 8px;border-radius:6px;font-weight:500;color:var(--muted)}
+.seg button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden]{display:none}
+.walk{flex:1;min-height:0;overflow:auto;padding:0 14px 14px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.step{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 8px;border-radius:8px;border:1px solid transparent;background:transparent}
+.step:hover{background:var(--panel-2)}
+.step[aria-current="true"]{background:var(--accent-soft);border-color:var(--line)}
+.step .num{font-family:var(--f-mono);font-size:11px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--muted)}
+.step.done .num{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.step .lbl{font-weight:500}
+.step .st{font-size:11px;color:var(--muted)}
+.walk-out{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.walk-out h3{margin:0;font-family:var(--f-display);font-weight:500;font-size:18px;letter-spacing:-.01em}
+.walk-out .row{display:flex;gap:6px;flex-wrap:wrap}
+.walk-intro{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+
+/* Center */
+.center{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
+.viewer{position:relative;min-height:0;overflow:auto;background:var(--desk);border-radius:12px;border:1px solid var(--line)}
+.pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px}
+.page{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.08);flex:none}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.page .pno{position:absolute;right:-2px;top:-14px;transform:translateY(-100%);font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.textLayer{position:absolute;left:0;top:0;overflow:hidden;line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
+.textLayer ::selection{background:rgba(42,79,134,.28)}
+.textLayer span.hl{background:var(--hl-soft);border-radius:2px}
+.textLayer span.hl-cite{background:var(--cite);border-radius:2px;box-shadow:0 0 0 1px var(--cite-line)}
+.loading-msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:20px}
+
+/* Empty state */
+.empty{min-height:100%;display:grid;place-items:center;padding:24px}
+.drop{max-width:620px;width:100%;background:var(--panel);border:1.5px dashed var(--line);border-radius:14px;padding:28px;display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:center}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.mock{aspect-ratio:8.5/11;background:#fff;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:12px 10px;display:flex;flex-direction:column;gap:5px}
+.mock i{display:block;height:4px;border-radius:2px;background:#d9dde3}
+.mock i.t{height:7px;width:70%;background:#b9c0ca;margin-bottom:4px}
+.mock i.h{background:rgba(255,206,40,.75)}
+.mock i.c{background:rgba(60,135,255,.45)}
+.drop h3{margin:0 0 6px;font-family:var(--f-display);font-weight:500;font-size:24px;letter-spacing:-.01em;text-wrap:balance}
+.drop ol{margin:8px 0 16px;padding-left:18px;color:var(--muted)}
+.drop ol li{margin-bottom:3px}
+.drop .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Saved drawer */
+.saved{max-height:260px}
+.saved.collapsed .saved-body{display:none}
+.saved .panel-h{padding-bottom:8px}
+.filters{display:flex;gap:6px}
+.filters button{padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:12px;color:var(--muted)}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.saved-body{overflow:auto;padding:0 14px 12px;min-height:0}
+.saved-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel-2);display:flex;flex-direction:column;gap:6px;min-width:0}
+.item .head{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.badge{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;padding:1px 6px;border-radius:4px}
+.badge.h{background:var(--hl-soft);color:var(--ink)}
+.badge.a{background:var(--cite);color:var(--ink)}
+.item .head .pg{font-family:var(--f-mono)}
+.item .head .x{margin-left:auto;border:none;background:none;color:var(--muted);font-size:12px;padding:0 2px}
+.item .head .x:hover{color:var(--danger)}
+.item .go{all:unset;cursor:pointer;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item .go:hover{color:var(--accent)}
+.item .go:focus-visible{outline:2px solid var(--accent)}
+.item textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:30px;font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.saved-empty{color:var(--muted);font-size:12.5px;padding:2px 0 6px}
+
+.sticky{position:absolute;z-index:4;width:190px;background:var(--sticky);color:var(--sticky-ink);border:1px solid var(--sticky-edge);border-radius:2px 2px 10px 2px;
+  box-shadow:0 3px 8px rgba(0,0,0,.22);transform:rotate(-1.2deg);font-size:13px}
+.sticky:focus-within{transform:none;z-index:5}
+.sticky-h{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:grab;touch-action:none;border-bottom:1px dashed var(--sticky-edge);font-family:var(--f-mono);font-size:10.5px;opacity:.75}
+.sticky-h:active{cursor:grabbing}
+.sticky-h span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sticky-h button{border:none;background:none;color:inherit;font-size:12px;padding:0 2px;cursor:pointer}
+.sticky textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:none;background:transparent;color:inherit;
+  font-family:var(--f-hand);font-size:19px;line-height:1.15;padding:4px 8px 8px}
+.sticky textarea:focus{outline:none}
+.sticky blockquote{margin:4px 8px 0;font-size:11px;font-style:italic;opacity:.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.viewer.placing .page{cursor:crosshair}
+.viewer.placing .textLayer{pointer-events:none}
+.badge.n{background:var(--sticky);color:var(--sticky-ink)}
+.btn.on{background:var(--sticky);color:var(--sticky-ink);border-color:var(--sticky-edge)}
+
+/* Research map */
+.viewseg{margin:0;flex:none}
+body[data-view="map"] .paper-pick,body[data-view="map"] .pagebox,body[data-view="map"] .main,body[data-view="map"] .tabs{display:none!important}
+body[data-view="reader"] .mapmain{display:none}
+.mapmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:12px;padding-block:12px}
+.lib .list{flex:1;min-height:0;overflow:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.libitem{border:1px solid var(--line);border-left:4px solid var(--k5);border-radius:10px;padding:8px 10px;background:#e8f5f6;display:flex;flex-direction:column;gap:6px}
+.libitem .t{font-weight:600;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--k5)}
+.meta{font-size:11.5px;color:var(--muted)}
+.libitem .acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm{padding:3px 9px;font-size:12px}
+.lib-sec{padding:4px 12px 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.addcards{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;gap:6px;padding:0 12px 12px}
+.addcards button{border:1px solid var(--line);border-left:4px solid var(--k);background:var(--kbg,var(--panel));border-radius:8px;padding:5px 7px;text-align:left;font-weight:500;font-size:12.5px}
+.addcards button:hover{border-color:var(--k)}
+.k-question{--k:var(--k1);--kbg:#eef3fc} .k-reason{--k:var(--k2);--kbg:#f4effb} .k-finding{--k:var(--k3);--kbg:#ecf7f0} .k-gap{--k:var(--k4);--kbg:#fdf3e3} .k-paper{--k:var(--k5);--kbg:#e8f5f6} .k-source{--k:var(--k6);--kbg:#fbeef4} .k-log{--k:var(--k7);--kbg:#f3f5f8} .k-claim{--k:#3d3da8;--kbg:#efeffb} .k-hypothesis{--k:#a0338f;--kbg:#fbeef8} .k-method{--k:#2f5f8f;--kbg:#eaf1f8} .k-run{--k:#8a4b16;--kbg:#f8efe6} .k-assumption{--k:#6b5a14;--kbg:#f7f3e2} .k-next{--k:#3f6b1e;--kbg:#eef5e6}
+.board{position:relative;min-height:0;overflow:hidden;border-radius:12px;border:1px solid var(--line);background-color:#fbfcfd;
+  background-image:radial-gradient(var(--grid) 1.2px,transparent 1.2px);background-size:22px 22px;touch-action:none;cursor:grab}
+.board.panning{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.edges path{fill:none;stroke:var(--edge);stroke-width:2}
+.edges path.temp{stroke:var(--accent);stroke-dasharray:5 4}
+.elabel{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px 4px 3px 9px;font-size:12px;width:max-content;max-width:220px;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.elabel span{white-space:normal;line-height:1.3;text-align:center;cursor:text;overflow-wrap:anywhere}
+.elabel.empty{opacity:.6;padding-right:9px}
+.elabel input{border:none;background:transparent;font-size:12px;width:190px;outline:none}
+.elabel button{border:none;background:none;color:var(--muted);font-size:11px;padding:0 3px}
+.elabel button:hover{color:var(--danger)}
+.card{position:absolute;width:250px;background:var(--kbg,var(--panel));border:1px solid var(--line);border-top:4px solid var(--k);border-radius:12px;box-shadow:var(--shadow);cursor:grab;user-select:none;z-index:3}
+.card.dragging{cursor:grabbing;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:6}
+.card.target{outline:2px solid var(--accent);outline-offset:2px}
+.card .ch{display:flex;align-items:center;gap:6px;padding:8px 10px 0;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--k)}
+.card .cx{margin-left:auto;border:none;background:none;color:var(--muted);font-size:11px;text-transform:none;letter-spacing:0;padding:0 2px}
+.card .cx:hover{color:var(--danger)}
+.card .cb{padding:4px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.card textarea{border:none;background:transparent;resize:none;width:100%;font-size:14px;line-height:1.35;min-height:44px;padding:0;cursor:text;overflow:hidden}
+.card textarea:focus{outline:none}
+.card .url{border:1px solid var(--line);border-radius:6px;background:var(--panel-2);font-size:12px;padding:4px 6px;width:100%;box-sizing:border-box}
+.card a.src{font-size:12.5px;color:var(--accent);word-break:break-all}
+.libitem .t[role="button"]{cursor:text}
+.libitem input.rename{font-weight:600;font-size:13px;padding:2px 4px;border:1px solid var(--accent);border-radius:5px;background:var(--panel);width:100%;box-sizing:border-box}
+.card.k-log{width:230px}
+.card.k-paper{width:280px;background:#fff;border:1px solid #c9ced5;border-top:none;border-radius:3px;
+  box-shadow:4px 4px 0 -1px #fff,4px 4px 0 0 #c9ced5,8px 8px 0 -1px #fff,8px 8px 0 0 #d6dae0,0 10px 24px rgba(20,30,45,.12)}
+.card .ch.paperbar{background:#2a2420;color:#efe9e1;padding:6px 10px;margin:0;border-radius:3px 3px 0 0;font-family:var(--f-mono);font-size:11px;letter-spacing:.02em;text-transform:none;font-weight:500}
+.paperbar .xm{color:#d9473f;font-weight:700;font-family:var(--f-display);font-size:14px;line-height:1}
+.paperbar .cx{color:#bdb4a9}
+.card.k-paper .cb{padding:10px 12px 12px;gap:7px}
+.card.k-paper .ptitle{font-family:var(--f-ui);font-weight:700;font-size:15.5px;line-height:1.25;color:#111}
+.card.k-paper .authors{font-size:12.5px;color:#1a5fb4;line-height:1.35}
+.card.k-paper .pmeta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;padding:2px 6px;border-radius:4px;background:#f1efe9;color:#5b5247}
+.tag.todo{background:#fdf3e3;color:#8a5206}
+.card.k-paper .acts{display:flex;gap:6px;flex-wrap:wrap}
+a.btn{text-decoration:none}
+.scan{border-top:1px solid #e3e6ea;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.scan .sec b{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#1d6b74;font-weight:700;margin-bottom:2px}
+.scan .sec p{margin:0;font-size:12.5px;line-height:1.45;color:#1d2430}
+.scan .cites{flex-direction:row;flex-wrap:wrap;gap:4px}
+.scan .pgchip{border:1px solid #c9ced5;background:#f6f8fa;border-radius:999px;padding:1px 8px;font-family:var(--f-mono);font-size:11px;color:var(--accent)}
+.scan .pgchip.unverified{color:var(--warn);border-style:dashed}
+.btn.scanbtn{border-color:#1d6b74;color:#1d6b74;background:#e8f5f6}
+.btn.scanbtn[aria-expanded="true"]{background:#1d6b74;color:#fff}
+.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.litbtn{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;border:1px solid var(--k);background:#fff;color:var(--k);border-radius:8px;padding:5px 9px;font-weight:600;font-size:12.5px}
+.litbtn[aria-expanded="true"]{background:var(--k);color:#fff}
+.litbtn .cnt{font-family:var(--f-mono);font-size:11px;opacity:.85}
+.libfocus{border:1px solid #3d3da8;background:#efeffb;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.libfocus b{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#3d3da8}
+.libfocus .q{font-size:13px;font-weight:600;line-height:1.3}
+.libfocus .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.libitem.fresh{animation:pop .7s ease-out}
+@keyframes pop{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.libitem.fresh{animation:none}}
+.card .logq{font-size:13.5px;font-weight:500;line-height:1.35}
+.card .logsec{display:flex;flex-direction:column;gap:2px}
+.card .logsec b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card .logsec p{margin:0;font-size:12.5px;line-height:1.4}
+.card .logsec p.mine{font-family:var(--f-hand);font-size:17px;line-height:1.15}
+.card .logsec textarea{font-size:12.5px;min-height:34px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--panel-2)}
+.card .logtoggle{align-self:flex-start;border:none;background:none;color:var(--accent);font-size:12px;font-weight:500;padding:0}
+.edges path.next{stroke-dasharray:3 5;stroke-width:1.6}
+.addcards .wide{grid-column:1/-1}
+.card .ptitle{font-family:var(--f-display);font-size:16.5px;line-height:1.22;font-weight:500;text-wrap:balance}
+.card .learned{display:flex;flex-direction:column;gap:4px;border-top:1px dashed var(--line);padding-top:6px}
+.card .learned button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .learned button:hover{color:var(--ink)}
+.card .learned .n{font-family:var(--f-hand);font-size:16px;color:var(--ink)}
+.handle{position:absolute;right:-8px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--panel);border:2px solid var(--k);cursor:crosshair;z-index:4}
+.handle:hover{background:var(--k)}
+.boardtools{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:8}
+.boardhint{position:absolute;left:10px;bottom:10px;z-index:8;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.9);padding:3px 4px 3px 9px;border-radius:7px;border:1px solid var(--line);max-width:calc(100% - 20px);display:flex;align-items:center;gap:6px}
+.boardhint button{border:none;background:none;color:var(--muted);font-size:11px;padding:0 3px}
+@media (max-width: 860px){
+  .mapmain{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .lib{max-height:34vh}
+}
+
+.band{position:absolute;pointer-events:none;z-index:0;border:1px solid #d6dce4;border-radius:20px;background:rgba(255,255,255,.62);box-shadow:0 1px 2px rgba(20,30,45,.04)}
+.band::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;border-radius:20px 20px 0 0;background:var(--sc)}
+.band-h{position:absolute;top:22px;left:22px;right:22px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;transform-origin:0 0}
+.band-h .row1{display:flex;align-items:center;gap:10px}
+.band-h .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sc);color:#fff;font-family:var(--f-mono);font-size:15px;font-weight:600;flex:none}
+.band-h .nm{font-family:var(--f-display);font-size:30px;font-weight:500;letter-spacing:-.01em;color:#18202b;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.band-h .sub{font-size:13px;color:var(--muted)}
+.band-h .take{font-size:15px;font-weight:600;color:#18202b;line-height:1.35;border-left:3px solid var(--sc);padding:2px 0 2px 10px;cursor:default}
+.band-h .take.edit{cursor:text}
+.band-h .take.empty{color:#9aa3af;font-weight:500}
+.band-h input.take{border:1px solid var(--sc);border-radius:6px;background:#fff;width:100%;box-sizing:border-box;font:inherit;font-size:15px;font-weight:600;padding:4px 8px}
+.lane-h{position:absolute;top:18px;left:22px;display:flex;align-items:baseline;gap:10px;transform-origin:0 0}
+.lane-h .nm{font-family:var(--f-display);font-size:26px;font-weight:500;color:#18202b}
+.lane-h .sub{font-size:13px;color:var(--muted)}
+.world.far .elabel{display:none}
+.world.far .band-h,.world.far .lane-h{transform:scale(var(--inv))}
+.world.far .band-h .sub{display:none}
+.world.far .card{box-shadow:none}
+.stpill{align-self:flex-start;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:#fff;display:inline-flex;align-items:center;gap:6px;flex:none}
+.stpill .d,.stchip .d{width:9px;height:9px;border-radius:50%;background:#b8c0cb}
+.st-done .d{background:#2f7a4f} .st-doing .d{background:#e0a020} .st-todo .d{background:#b8c0cb}
+.stagestrip{position:absolute;left:10px;top:10px;z-index:8;display:flex;align-items:center;gap:0;max-width:calc(100% - 150px);overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:999px;padding:4px 10px;box-shadow:0 1px 3px rgba(20,30,45,.08)}
+.stchip{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border-radius:999px;border:none;background:transparent;font-size:12px;font-weight:500;white-space:nowrap;color:#2b3440}
+.stchip:hover{background:#eef1f5}
+.stchip .c{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:10.5px;font-weight:600;border:1.5px solid #b8c0cb;color:#6b7583;background:#fff;flex:none}
+.stchip.st-done .c{background:#2f7a4f;border-color:#2f7a4f;color:#fff}
+.stchip.st-doing .c{background:#fff4dc;border-color:#e0a020;color:#8a5a00}
+.stchip .n{font-family:var(--f-mono);font-size:10.5px;color:#8a94a2}
+.stsep{width:14px;height:1.5px;background:#cfd6df;flex:none}
+.stsep.done{background:#2f7a4f}
+
+/* Selection toolbar + toast */
+.seltool{position:fixed;z-index:50;display:flex;gap:4px;padding:4px;background:var(--ink);border-radius:9px;box-shadow:var(--shadow)}
+.seltool button{border:none;background:transparent;color:var(--panel);padding:5px 9px;border-radius:6px;font-size:12.5px;font-weight:500}
+.seltool button:hover{background:rgba(255,255,255,.14)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:var(--shadow);max-width:min(520px,calc(100% - 32px))}
+
+/* Mobile tabs */
+.tabs{display:none}
+@media (max-width: 860px){
+  .main{grid-template-columns:minmax(0,1fr);padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  .main > .ask,.center > .viewer,.center > .saved{display:none}
+  body[data-tab="ask"] .main > .ask{display:flex}
+  body[data-tab="paper"] .center > .viewer{display:block}
+  body[data-tab="saved"] .center > .saved{display:flex;max-height:none}
+  body[data-tab="ask"] .center{display:none}
+  .center{grid-template-rows:minmax(0,1fr)}
+  .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--line);
+    padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));gap:6px}
+  .tabs button{flex:1;padding:8px;border-radius:8px;border:1px solid transparent;background:transparent;font-weight:500;color:var(--muted)}
+  .tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--ink)}
+  .drop{grid-template-columns:1fr}
+  .mock{display:none}
+  .zoom{display:none}
+}
+</style>
+<style>
+/* base reset (the claude.ai viewer adds this automatically) */
+*,*::before,*::after{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0}
+body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* standalone extras */
+.settings-btn{margin-left:auto}
+.byline{font-size:12px;color:var(--muted);white-space:nowrap}
+.byline a{color:inherit}
+.demo-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;background:#eef3fc;border:1px solid #c9d6ee;font-size:13px}
+.demo-banner b{font-weight:600}
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.35);z-index:90;display:grid;place-items:center;padding:16px}
+.modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.modal h2{margin:0;font-family:var(--f-display);font-weight:500;font-size:24px}
+.modal h3{margin:4px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.modal label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+.modal input,.modal select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.modal .note{font-size:12.5px;color:var(--muted);margin:0}
+.modal .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.modal .danger{color:var(--danger);border-color:var(--danger)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Research <b>Trailmap</b></div>
+  <div class="seg viewseg" role="tablist" aria-label="View">
+    <button role="tab" id="vMap" aria-selected="true">Research map</button>
+    <button role="tab" id="vReader" aria-selected="false">Reader</button>
+  </div>
+  <div class="paper-pick">
+    <label class="sr" for="paperSel">Paper</label>
+    <select id="paperSel" aria-label="Choose a paper"><option value="">No paper open</option></select>
+    <label class="btn" id="addBtn" for="fileIn">+ Add PDF</label>
+    <input class="sr" type="file" id="fileIn" accept="application/pdf,.pdf">
+    <button class="btn ghost" id="removeBtn" hidden>Remove</button>
+  </div>
+  <div class="pagebox" id="pagebox" hidden>
+    <span>p.</span><label class="sr" for="pageIn">Page</label><input id="pageIn" inputmode="numeric" value="1"><span id="pageCount">/ 0</span>
+    <span class="zoom" style="display:inline-flex;gap:4px;margin-left:6px">
+      <button class="iconbtn" id="zoomOut" aria-label="Zoom out">−</button>
+      <button class="iconbtn" id="zoomIn" aria-label="Zoom in">+</button>
+    </span>
+    <button class="btn" id="placeBtn" style="margin-left:6px" aria-pressed="false" title="Click this, then click anywhere on a page to pin a note">Sticky note</button>
+  </div>
+  <span class="byline settings-btn">by <a href="https://github.com/bismajeed" target="_blank" rel="noopener">Bisma Majeed</a></span>
+  <button class="btn" id="settingsBtn" type="button">Settings</button>
+  <div class="demo-banner" id="demoBanner" hidden style="flex-basis:100%">
+    <span>You're exploring an <b>example map</b>: Bisma Majeed's research on same-family favouritism in AI agents.</span>
+    <button class="btn sm primary" id="startOwn" type="button">Start my own map</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="panel ask" aria-label="Ask the paper">
+    <div class="panel-h"><h2>Understand the paper</h2><span class="sub" id="askSub">plain-language answers</span></div>
+    <div class="seg" role="tablist" aria-label="Mode">
+      <button role="tab" id="segWalk" aria-selected="true">Walkthrough</button>
+      <button role="tab" id="segChat" aria-selected="false">Ask anything</button>
+    </div>
+    <div class="notice" id="askNotice" hidden></div>
+    <div class="pane" id="paneWalk">
+      <div class="walk">
+        <p class="walk-intro">Go through the paper in order. Each step is answered from the paper's own text, with quotes you can click. Answers are saved.</p>
+        <ol class="steps" id="steps"></ol>
+        <div class="walk-out" id="walkOut" hidden></div>
+      </div>
+    </div>
+    <div class="pane" id="paneChat" hidden>
+    <div class="quick" id="quick">
+      <button class="chip" data-q="How was this study built? Walk me through the setup step by step.">How was it built?</button>
+      <button class="chip" data-q="What did they find? Give the main results with the key numbers.">What did they find?</button>
+      <button class="chip" data-q="Where are the open gaps? List the unanswered questions and limitations this paper leaves. Label each one as either ADMITTED (the authors say it) or INFERRED (you infer it from what they did), and keep inferred ones to what the text supports.">Find open gaps</button>
+      <button class="chip" data-mode="page">Explain this page</button>
+      <button class="chip" data-mode="example">Give me an example</button>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form class="composer" id="composer">
+      <div class="ctxpill" id="ctxPill" hidden><span id="ctxText"></span><button type="button" class="btn ghost" id="ctxClear" style="padding:0 6px">✕</button></div>
+      <label class="sr" for="qIn">Your question</label>
+      <textarea id="qIn" placeholder="Ask anything about this paper, in your own words…"></textarea>
+      <div class="row"><span class="hint">Answers point to the exact passage.</span>
+        <span style="display:flex;gap:6px"><button type="button" class="btn" id="stopBtn" hidden>Stop</button><button type="submit" class="btn primary" id="askBtn">Ask</button></span></div>
+    </form>
+    </div>
+  </section>
+
+  <section class="center">
+    <div class="viewer" id="viewer" aria-label="Paper">
+      <div class="empty" id="empty">
+        <div class="drop" id="drop">
+          <div class="mock" aria-hidden="true"><i class="t"></i><i></i><i></i><i class="h"></i><i class="h" style="width:60%"></i><i></i><i></i><i class="c" style="width:80%"></i><i></i><i style="width:50%"></i></div>
+          <div>
+            <h3>Read a research paper without getting lost in it</h3>
+            <ol>
+              <li>Drop a paper here (PDF).</li>
+              <li>Follow the walkthrough: question, method, results in plain words, next steps.</li><li>Ask anything else. Each answer quotes the paper.</li>
+              <li>Click a quote to jump to that passage, highlighted.</li>
+              <li>Highlight, pin sticky notes, and find the open gaps. Everything, including your page, is saved.</li>
+            </ol>
+            <div class="acts"><label class="btn primary" for="fileIn">Choose a PDF</label><span class="hint" style="font-size:12px;color:var(--muted);align-self:center">or drag it onto this card</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pages" id="pages" hidden></div>
+      <div class="loading-msg" id="loading" hidden></div>
+    </div>
+
+    <section class="panel saved" id="saved" aria-label="Saved">
+      <div class="panel-h">
+        <h2>Saved</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="filters" id="filters" role="group" aria-label="Filter saved items">
+            <button data-f="all" aria-pressed="true">All</button><button data-f="highlight" aria-pressed="false">Highlights</button><button data-f="sticky" aria-pressed="false">Notes</button><button data-f="answer" aria-pressed="false">Answers</button>
+          </div>
+          <button class="iconbtn" id="savedToggle" aria-label="Collapse saved panel" aria-expanded="true">▾</button>
+        </div>
+      </div>
+      <div class="saved-body"><div class="saved-empty" id="savedEmpty">Select text in the paper to highlight it. Answers you get are saved here too.</div><div class="saved-list" id="savedList"></div></div>
+    </section>
+  </section>
+</main>
+
+<main class="mapmain" id="mapView">
+  <aside class="panel lib" aria-label="Library">
+    <div class="panel-h"><h2>Library</h2><label class="btn sm" for="fileIn">+ Add PDF</label></div>
+    <div class="list" id="libList"></div>
+    <div class="lib-sec">Add to the map</div>
+    <div class="addcards" id="addCards">
+      <button class="k-claim" data-kind="claim">Claim</button>
+      <button class="k-question" data-kind="question">Question</button>
+      <button class="k-hypothesis" data-kind="hypothesis">Hypothesis</button>
+      <button class="k-method" data-kind="method">Design</button>
+      <button class="k-run" data-kind="run">Experiment</button>
+      <button class="k-finding" data-kind="finding">Finding</button>
+      <button class="k-assumption" data-kind="assumption">Assumption</button>
+      <button class="k-gap" data-kind="gap">Gap</button>
+      <button class="k-next" data-kind="next">Next step</button>
+      <button class="k-reason" data-kind="reason">Reason</button>
+      <button class="k-source" data-kind="source">Source</button>
+      <button class="k-paper" data-kind="paper">Paper…</button>
+      <button class="k-log wide" data-kind="log">Journey log entry</button>
+    </div>
+  </aside>
+  <section class="board" id="board" aria-label="Research map">
+    <div class="world" id="world"><svg class="edges" id="edges" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--edge)"/></marker></defs></svg></div>
+    <div class="stagestrip" id="stageStrip" aria-label="Research stages"></div>
+    <div class="boardtools"><button class="iconbtn" id="mapOut" aria-label="Zoom out">−</button><button class="iconbtn" id="mapIn" aria-label="Zoom in">+</button><button class="btn sm" id="mapFit">Fit</button><button class="btn sm" id="mapTidy" title="Line up the cards in each stage">Tidy</button></div>
+    <div class="boardhint" id="boardHint">Drag cards to arrange your journey left to right. Drag a card's dot onto another card to link them, then name the reason.</div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button role="tab" data-tab="paper" aria-selected="true">Paper</button>
+  <button role="tab" data-tab="ask" aria-selected="false">Ask</button>
+  <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
+</nav>
+
+<div class="seltool" id="seltool" hidden>
+  <button id="selHl">Highlight</button><button id="selNote">Note</button><button id="selExplain">Explain simply</button><button id="selStats">Explain the numbers</button><button id="selAsk">Ask about this</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="platform.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (s) => document.querySelector(s);
+const pdfjs = window.pdfjsLib;
+if (pdfjs) pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const S = {
+  sample: null, db: null, assets: null, user: null, canWrite: false, tools: false,
+  papers: [], paper: null, pdf: null, n: 0, texts: [], alnums: [], items: [], sizes: [],
+  zoom: 1, scale: 1, gen: 0, rendered: new Map(), pageEls: [],
+  notes: [], localNotes: [], active: [], filter: "all", ctx: null, ctl: null,
+  unsubNotes: null, curPage: 1, savedPage: 0, pageTimer: null,
+};
+
+// ---------- helpers ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+  return el;
+}
+// External links: try a new tab; if the viewer blocks it, copy the link instead.
+function openExternal(e, url) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (!/^https:\/\//i.test(url || "")) return;
+  let w = null; try { w = window.open(url, "_blank"); } catch {}
+  if (w) { try { w.opener = null; } catch {} return; }
+  const done = () => toast("Your browser blocked the new tab, so the link was copied. Paste it into a new tab: " + url);
+  try { navigator.clipboard.writeText(url).then(done, () => toast("Open this link in a new tab: " + url)); } catch { toast("Open this link in a new tab: " + url); }
+}
+function extLink(url, label, cls) { return h("a", { class: cls || "btn sm", href: url, target: "_blank", rel: "noopener", onclick: (e) => openExternal(e, url) }, label); }
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), msg.length > 90 ? 7000 : 3800); }
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const alnum = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+const STOP = new Set("the a an and or of to in on for with by is are was were be been it its this that these those as at from what how why which who does did do their they them we our you your about into than then there can could would should also not but if so such between over under more most".split(" "));
+
+// Find a quote inside an alnum-only haystack, tolerant of spacing, hyphenation and small edits at the ends.
+function findQuote(hay, quote) {
+  const words = String(quote).split(/\s+/).filter(Boolean);
+  const full = alnum(quote);
+  let i;
+  if (full.length >= 8 && (i = hay.indexOf(full)) >= 0) return [i, i + full.length];
+  for (let k = words.length - 1; k >= 4; k--) {
+    const pre = alnum(words.slice(0, k).join(" "));
+    if (pre.length >= 14 && (i = hay.indexOf(pre)) >= 0) return [i, i + pre.length];
+    const suf = alnum(words.slice(-k).join(" "));
+    if (suf.length >= 14 && (i = hay.indexOf(suf)) >= 0) return [i, i + suf.length];
+  }
+  return null;
+}
+function locate(quote, page) {
+  if (page >= 1 && page <= S.n && findQuote(S.alnums[page - 1], quote)) return { page, ok: true };
+  for (let p = 1; p <= S.n; p++) if (findQuote(S.alnums[p - 1], quote)) return { page: p, ok: true };
+  return { page: page >= 1 && page <= S.n ? page : null, ok: false };
+}
+
+// ---------- search over the paper's text ----------
+let chunks = [], idf = new Map();
+function buildIndex() {
+  chunks = []; idf = new Map();
+  S.texts.forEach((t, pi) => {
+    const w = t.split(/\s+/).filter(Boolean);
+    for (let s = 0; s < Math.max(1, w.length); s += 60) {
+      const text = w.slice(s, s + 90).join(" ");
+      if (!text) continue;
+      const toks = text.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((x) => x.length > 2 && !STOP.has(x));
+      chunks.push({ page: pi + 1, text, toks });
+      if (s + 90 >= w.length) break;
+    }
+  });
+  const df = new Map();
+  for (const c of chunks) for (const t of new Set(c.toks)) df.set(t, (df.get(t) || 0) + 1);
+  for (const [t, d] of df) idf.set(t, Math.log(1 + chunks.length / d));
+}
+function search(query, k = 6) {
+  const q = String(query).toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((x) => x.length > 2 && !STOP.has(x));
+  if (!q.length) return [];
+  const ql = String(query).toLowerCase();
+  const scored = chunks.map((c) => {
+    let s = 0;
+    for (const t of q) { const tf = c.toks.filter((x) => x === t || x.startsWith(t)).length; if (tf) s += (idf.get(t) || 1) * (1 + Math.log(tf)); }
+    if (ql.length > 6 && c.text.toLowerCase().includes(ql)) s += 4;
+    return { c, s };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+  const out = [], seen = new Set();
+  for (const { c } of scored) { const key = c.page + ":" + c.text.slice(0, 40); if (seen.has(key)) continue; seen.add(key); out.push({ page: c.page, text: c.text.slice(0, 700) }); if (out.length >= k) break; }
+  return out;
+}
+
+// ---------- capabilities ----------
+async function boot() {
+  wireUI();
+  if (!pdfjs) { $("#empty").replaceWith(h("div", { class: "loading-msg" }, "The PDF viewer could not load. Reload the page to try again.")); return; }
+  const use = (n) => (window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+  const [sample, db, assets, user] = await Promise.all([use("sample"), use("db"), use("assets"), use("user")]);
+  Object.assign(S, { sample, db, assets, user });
+  S.canWrite = !!db && ((await user?.canEdit?.().catch(() => false)) === true);
+  if (sample) { const lim = await sample.limits().catch(() => null); S.tools = !!lim?.tools; }
+  updateAskAvailability();
+  if (db) { subscribePapers(); subscribeMap(); subscribeStages(); } else setReadOnlyNote();
+  renderLib(); scheduleBoard();
+}
+
+function updateAskAvailability() {
+  const note = $("#askNotice");
+  if (!S.sample) { note.hidden = false; note.textContent = "Asking needs Claude. It works when this page is opened in Claude."; $("#askBtn").disabled = true; }
+  else if (!S.paper && !S.pdf) { note.hidden = false; note.textContent = "Open a paper to start asking."; }
+  else note.hidden = true;
+  if (S.pdf && !S.canWrite) { $("#askSub").textContent = "view only · answers not saved"; }
+}
+function setReadOnlyNote() { $("#addBtn").title = "Opens the PDF here without saving it"; }
+
+// ---------- library ----------
+function subscribePapers() {
+  let loaded = false;
+  const timer = setTimeout(() => { if (!loaded) toast("Your saved papers can't be reached yet."); }, 10000);
+  S.db.collection("papers").orderBy("addedAt", "desc").onSnapshot((snap) => {
+    loaded = true; clearTimeout(timer);
+    S.papers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata?.fromCache) { S.papersLoaded = true; ensurePaperCards(); fixPaperMeta(); }
+    renderPaperSelect(); renderLib(); scheduleBoard();
+    if (S.view === "reader" && !S.paper && !S.pdf && S.papers.length) {
+      const last = store.get("cr-last");
+      const readable = S.papers.filter((p) => p.assetId);
+      if (readable.length) openPaper(readable.find((p) => p.id === last) || readable[0]);
+    }
+    if (S.paper) { const fresh = S.papers.find((p) => p.id === S.paper.id); if (fresh) S.paper = fresh; }
+  }, () => { clearTimeout(timer); toast("Saved papers are unavailable in this view."); });
+}
+function renderPaperSelect() {
+  const sel = $("#paperSel"); sel.textContent = "";
+  if (!S.papers.length && !S.pdf) sel.append(h("option", { value: "" }, "No paper open"));
+  if (S.pdf && !S.paper) sel.append(h("option", { value: "", selected: true }, (S.localTitle || "Unsaved paper") + " (not saved)"));
+  for (const p of S.papers.filter((x) => x.assetId)) sel.append(h("option", { value: p.id, selected: S.paper?.id === p.id }, p.title || "Untitled paper"));
+  $("#removeBtn").hidden = !(S.canWrite && S.paper);
+}
+
+async function openPaper(p) {
+  if (!p?.assetId) return;
+  S.paper = p; store.set("cr-last", p.id); renderPaperSelect();
+  showLoading("Opening " + (p.title || "paper") + "…");
+  try {
+    const res = await fetch("/_blob/" + p.assetId);
+    if (!res.ok) throw new Error("fetch");
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const bad = looksLikeFileName(p.title);
+    const title = await loadPdf(buf, bad ? null : p.title, p.title);
+    if (bad && title && title !== p.title && S.canWrite) { p.title = title; S.db.doc("papers/" + p.id).update({ title }).catch(() => {}); renderPaperSelect(); }
+    if (!p.authors && S.meta?.authors && S.canWrite) { p.authors = S.meta.authors; S.db.doc("papers/" + p.id).update({ authors: S.meta.authors, year: p.year || S.meta.year || null }).catch(() => {}); }
+    subscribeNotes(p.id);
+    const start = Math.min(Math.max(1, p.lastPage || 1), S.n);
+    S.savedPage = p.lastPage || 1;
+    if (start > 1) await jumpTo(start, null, false);
+  } catch (e) {
+    showLoading("This paper's file could not be opened. Try adding it again.");
+  }
+}
+
+async function addFile(file) {
+  if (!file) return;
+  if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) { toast("That file isn't a PDF."); return; }
+  if (file.size > 20 * 1024 * 1024) { toast("PDFs up to 20 MB can be saved. This one is too large."); return; }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  S.paper = null; if (S.unsubNotes) { S.unsubNotes(); S.unsubNotes = null; } S.notes = []; S.localNotes = [];
+  showLoading("Reading " + file.name + "…");
+  let title;
+  try { title = await loadPdf(bytes.slice(), null, file.name.replace(/\.pdf$/i, "")); }
+  catch { showLoading("That PDF could not be read. Try another file."); return; }
+  S.localTitle = title;
+  if (S.assets && S.canWrite && S.db) {
+    try {
+      const up = await S.assets.upload(file, { type: "application/pdf" });
+      const ref = S.db.collection("papers").doc();
+      const doc = { title, authors: S.meta?.authors || "", year: S.meta?.year || null, assetId: up.id, pages: S.n, addedAt: Date.now(), lastPage: 1 };
+      await ref.set(doc);
+      S.paper = { id: ref.id, ...doc }; store.set("cr-last", ref.id);
+      subscribeNotes(ref.id);
+      if (S.view === "map") { S.placingPapers.add(ref.id); await addCard({ type: "paper", paperId: ref.id, kind: "paper" }); toast("Added to your library and the map."); }
+      else toast("Saved to your library and the map.");
+    } catch (e) {
+      toast(e?.code === "too_large" ? "This PDF is too large to save. You can still read it now." : "This paper couldn't be saved. You can still read it now.");
+    }
+  } else {
+    toast("Opened here only. Highlights and answers won't be saved in this view.");
+  }
+  renderPaperSelect(); renderSaved(); updateAskAvailability();
+}
+
+// ---------- PDF ----------
+const itemSize = (it) => Math.abs(it.transform?.[3] || 0) || it.height || 0;
+const upright = (it) => it.transform && Math.abs(it.transform[1]) < 0.01 && Math.abs(it.transform[2]) < 0.01 && !/^\s*arxiv:/i.test(it.str || "");
+// Title = the largest text size that holds real words (skips drop caps, logos, the rotated arXiv stamp).
+function titleBlock(tc) {
+  const its = tc.items.filter((it) => upright(it));
+  const words = its.filter((it) => (it.str || "").trim());
+  if (!words.length) return null;
+  const sizes = [...new Set(words.map((it) => Math.round(itemSize(it) * 2) / 2))].sort((a, b) => b - a);
+  let size = sizes[0];
+  for (const sz of sizes) { const chars = words.filter((it) => Math.abs(itemSize(it) - sz) / sz < 0.08).reduce((n, it) => n + it.str.trim().length, 0); if (chars >= 12) { size = sz; break; } }
+  let first = -1, last = -1;
+  its.forEach((it, i) => { if ((it.str || "").trim() && itemSize(it) >= size * 0.92) { if (first < 0) first = i; last = i; } });
+  let text = "";
+  for (let i = first; i <= last; i++) {
+    const t = its[i].str || ""; if (!t.trim()) { text += " "; continue; }
+    if (itemSize(its[i]) < size * 0.92) continue;
+    const prev = text.slice(-1);
+    text += (/^[A-Z]$/.test(text.trim().slice(-1)) && text.trim().length === 1) ? t : (prev && prev !== " " ? " " : "") + t;
+  }
+  text = text.replace(/\s+/g, " ").trim();
+  if (text.length > 12 && text === text.toUpperCase()) {
+    const small = new Set("a an the of for and or in on to with via at by from as".split(" "));
+    text = text.toLowerCase().split(" ").map((w, i) => (i && small.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+  return { text: text.slice(0, 220), last, its, size };
+}
+function titleFromItems(tc) { return titleBlock(tc)?.text || ""; }
+function authorsFromItems(tc) {
+  const b = titleBlock(tc); if (!b) return "";
+  let out = "", lines = 0;
+  for (let i = b.last + 1; i < b.its.length && lines < 3 && out.length < 260; i++) {
+    const t = b.its[i].str || "";
+    if (/^\s*(abstract|introduction|1\s+introduction)\b/i.test(t)) break;
+    out += t + (b.its[i].hasEOL ? "\n" : " "); if (b.its[i].hasEOL && out.trim()) lines++;
+  }
+  return out.replace(/\S+@\S+/g, " ").replace(/[0-9*†‡§¶∗⋆♠♣♦♥]+/g, " ").replace(/\s*,\s*,+/g, ", ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").slice(0, 220);
+}
+function metaFrom(info, tc1, fallbackTitle) {
+  let title = (info?.Title || "").trim();
+  if (looksLikeFileName(title)) { const t = titleFromItems(tc1); if (t.length >= 8) title = t; }
+  if (!title) title = fallbackTitle || "Untitled paper";
+  let authors = (info?.Author || "").trim();
+  if (!authors || /^(author|unknown|user|admin)$/i.test(authors)) authors = authorsFromItems(tc1);
+  const m = String(info?.CreationDate || "").match(/(19|20)\d{2}/);
+  return { title, authors, year: m ? +m[0] : null };
+}
+function shortAuthors(a) {
+  const names = String(a || "").split(/\s*(?:,|;|\band\b|&)\s*/i).map((x) => x.trim()).filter((x) => x.length > 1);
+  if (!names.length) return "";
+  const last = (n) => n.split(/\s+/).pop();
+  return names.length <= 3 ? names.map(last).join(", ") : names.slice(0, 3).map(last).join(", ") + " + " + (names.length - 3) + " more";
+}
+function looksLikeFileName(t) { t = String(t || "").trim(); return !t || t.length < 8 || /^\d{4}\.\d{4,5}(v\d+)?$/i.test(t) || /^arxiv:/i.test(t) || /\.(pdf|tex|dvi|docx?)$/i.test(t) || /^(untitled|microsoft word|document\d*)\b/i.test(t) || !/\s/.test(t); }
+function showLoading(msg) { const l = $("#loading"); l.textContent = msg; l.hidden = false; $("#empty").hidden = true; }
+async function loadPdf(bytes, knownTitle, fallbackTitle) {
+  S.gen++; S.rendered.clear(); S.active = []; $("#chat").textContent = ""; S.ctx = null; renderCtx();
+  if (S.pdf) { try { S.pdf.destroy(); } catch {} }
+  const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+  S.pdf = pdf; S.n = pdf.numPages; S.texts = []; S.alnums = []; S.items = []; S.sizes = [];
+  let info = null; try { info = (await pdf.getMetadata())?.info || null; } catch {}
+  let title = knownTitle || "";
+  const titleFromPage1 = (tc) => {
+    const its = tc.items.filter((it) => (it.str || "").trim() && it.transform);
+    if (!its.length) return "";
+    const size = (it) => Math.abs(it.transform[3]) || it.height || 0;
+    const max = Math.max(...its.map(size));
+    const big = its.filter((it) => size(it) >= max * 0.92);
+    return big.map((it) => it.str).join(" ").replace(/\s+/g, " ").trim().slice(0, 220);
+  };
+  for (let i = 1; i <= S.n; i++) {
+    if (i % 5 === 1) showLoading("Reading page " + i + " of " + S.n + "…");
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    S.sizes.push([vp.width, vp.height]);
+    const tc = await page.getTextContent();
+    S.items.push(tc);
+    const t = tc.items.map((it) => (it.str || "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ");
+    S.texts.push(t); S.alnums.push(alnum(t));
+    if (i === 1) { S.meta = metaFrom(info, tc, fallbackTitle); if (!title || looksLikeFileName(title)) title = S.meta.title; }
+  }
+  buildIndex();
+  $("#loading").hidden = true; $("#empty").hidden = true; $("#pages").hidden = false; $("#pagebox").hidden = false;
+  $("#pageCount").textContent = "/ " + S.n;
+  layoutPages(); updateAskAvailability();
+  S.step = null; $("#walkOut").hidden = true; renderWalk();
+  return title;
+}
+
+function fitScale() {
+  const w = $("#viewer").clientWidth - 40;
+  const base = S.sizes[0]?.[0] || 612;
+  return Math.max(0.5, Math.min(2.2, (w / base) * S.zoom));
+}
+let io;
+function layoutPages() {
+  S.gen++; S.rendered.clear(); S.scale = fitScale();
+  const box = $("#pages"); box.textContent = ""; S.pageEls = [];
+  if (io) io.disconnect();
+  io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) renderPage(+e.target.dataset.page); }, { root: $("#viewer"), rootMargin: "800px 0px" });
+  S.sizes.forEach(([w, hgt], i) => {
+    const el = h("div", { class: "page", "data-page": i + 1, style: `width:${Math.floor(w * S.scale)}px;height:${Math.floor(hgt * S.scale)}px` }, h("span", { class: "pno" }, "p. " + (i + 1)));
+    box.append(el); S.pageEls.push(el); io.observe(el);
+  });
+  renderStickies();
+}
+function renderPage(n) {
+  if (S.rendered.has(n)) return S.rendered.get(n);
+  const gen = S.gen;
+  const p = (async () => {
+    const page = await S.pdf.getPage(n);
+    if (gen !== S.gen) return;
+    const vp = page.getViewport({ scale: S.scale });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const el = S.pageEls[n - 1];
+    const canvas = h("canvas", {}); canvas.width = Math.floor(vp.width * dpr); canvas.height = Math.floor(vp.height * dpr);
+    const layer = h("div", { class: "textLayer" });
+    layer.style.setProperty("--scale-factor", vp.scale);
+    el.append(canvas, layer);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+    if (gen !== S.gen) return;
+    const task = pdfjs.renderTextLayer({ textContentSource: S.items[n - 1], container: layer, viewport: vp, textDivs: [] });
+    await task.promise;
+    if (gen !== S.gen) return;
+    buildSpanMap(n, layer);
+    applyMarks(n);
+  })().catch(() => {});
+  S.rendered.set(n, p);
+  return p;
+}
+const spanMaps = new Map();
+function buildSpanMap(n, layer) {
+  const spans = [...layer.querySelectorAll("span")].filter((s) => !s.children.length);
+  let str = ""; const map = [];
+  spans.forEach((s, si) => { const a = alnum(s.textContent); str += a; for (let k = 0; k < a.length; k++) map.push(si); });
+  spanMaps.set(n, { spans, str, map, gen: S.gen });
+}
+function markQuote(n, quote, cls) {
+  const m = spanMaps.get(n); if (!m || m.gen !== S.gen) return null;
+  const r = findQuote(m.str, quote); if (!r) return null;
+  const first = m.map[r[0]], last = m.map[r[1] - 1];
+  for (let i = first; i <= last; i++) m.spans[i].classList.add(cls);
+  return m.spans[first];
+}
+function allNotes() { return S.paper ? S.notes : S.localNotes; }
+function applyMarks(n) {
+  const m = spanMaps.get(n); if (!m || m.gen !== S.gen) return;
+  m.spans.forEach((s) => s.classList.remove("hl", "hl-cite"));
+  for (const it of allNotes()) if (it.kind === "highlight" && it.page === n) markQuote(n, it.quote, "hl");
+  let firstCite = null;
+  for (const c of S.active) if (c.page === n) { const el = markQuote(n, c.quote, "hl-cite"); firstCite = firstCite || el; }
+  return firstCite;
+}
+async function jumpTo(page, quote, flash = true) {
+  if (!S.pdf || !page) return;
+  page = Math.min(Math.max(1, page), S.n);
+  if (window.matchMedia("(max-width: 860px)").matches) setTab("paper");
+  const prev = S.active.map((a) => a.page);
+  S.active = quote ? [{ page, quote }] : [];
+  for (const p of new Set(prev)) applyMarks(p);
+  const el = S.pageEls[page - 1];
+  el.scrollIntoView({ block: "start", behavior: "auto" });
+  await renderPage(page);
+  const target = applyMarks(page);
+  if (target && flash) target.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (quote && !target && flash) toast("Couldn't pin the exact words on page " + page + ". The passage is on this page.");
+}
+
+// current page tracking + resume
+function trackPage() {
+  const v = $("#viewer"); if (!S.pageEls.length) return;
+  const y = v.scrollTop + v.clientHeight * 0.3;
+  let cur = 1;
+  for (const el of S.pageEls) { if (el.offsetTop <= y) cur = +el.dataset.page; else break; }
+  if (cur !== S.curPage) { S.curPage = cur; $("#pageIn").value = cur; $("#quick [data-page]").dataset.page = cur; schedulePageSave(); }
+}
+function schedulePageSave() {
+  if (!S.paper || !S.canWrite) return;
+  clearTimeout(S.pageTimer);
+  S.pageTimer = setTimeout(() => {
+    if (S.curPage === S.savedPage || !S.paper) return;
+    S.savedPage = S.curPage;
+    S.db.doc("papers/" + S.paper.id).update({ lastPage: S.curPage }).catch(() => {});
+  }, 2500);
+}
+
+// ---------- notes ----------
+function subscribeNotes(pid) {
+  if (S.unsubNotes) S.unsubNotes();
+  S.notes = []; renderSaved();
+  if (!S.db) return;
+  S.unsubNotes = S.db.collection("papers/" + pid + "/notes").orderBy("createdAt", "desc").onSnapshot((snap) => {
+    S.notes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderSaved(); renderStickies(); renderWalk();
+    for (const n of spanMaps.keys()) applyMarks(n);
+    syncStats(pid, snap.metadata?.fromCache);
+  }, () => {});
+}
+async function saveNote(data) {
+  const doc = { ...data, createdAt: Date.now() };
+  if (S.paper && S.canWrite) {
+    try { const ref = await S.db.collection("papers/" + S.paper.id + "/notes").add(doc); return { id: ref.id, saved: true }; }
+    catch (e) { toast(e?.code === "quota_exceeded" ? "Storage is full. Delete some saved items first." : "Couldn't save that. Try again."); return null; }
+  }
+  const id = "local-" + Math.random().toString(36).slice(2);
+  S.localNotes.unshift({ id, ...doc });
+  renderSaved(); if (doc.page) applyMarks(doc.page); renderStickies();
+  return { id, saved: false };
+}
+function updateNote(it, patch) {
+  if (String(it.id).startsWith("local-")) { Object.assign(it, patch); renderSaved(); return; }
+  if (!S.paper || !S.canWrite) return;
+  S.db.doc("papers/" + S.paper.id + "/notes/" + it.id).update(patch).catch(() => toast("Couldn't save that change."));
+}
+async function deleteNote(it) {
+  if (String(it.id).startsWith("local-")) { S.localNotes = S.localNotes.filter((x) => x.id !== it.id); renderSaved(); renderStickies(); if (it.page) applyMarks(it.page); return; }
+  try { await S.db.doc("papers/" + S.paper.id + "/notes/" + it.id).delete(); } catch { toast("Couldn't delete that. Try again."); }
+}
+function renderSaved() {
+  const list = $("#savedList"); list.textContent = "";
+  const items = allNotes().filter((it) => S.filter === "all" || it.kind === S.filter);
+  $("#savedEmpty").hidden = items.length > 0;
+  if (!S.pdf) $("#savedEmpty").textContent = "Your highlights and answers for the open paper appear here.";
+  else $("#savedEmpty").textContent = S.filter === "answer" ? "Answers you get are saved here." : "Select text in the paper to highlight it. Answers you get are saved here too.";
+  const editable = (it) => String(it.id).startsWith("local-") || S.canWrite;
+  for (const it of items) {
+    const isH = it.kind === "highlight", isN = it.kind === "sticky";
+    const firstCite = !isH && !isN ? (it.cites || []).find((c) => c.page) : null;
+    const page = isH || isN ? it.page : firstCite?.page;
+    const quote = isH ? it.quote : isN ? it.quote || null : firstCite?.quote;
+    const card = h("article", { class: "item" },
+      h("div", { class: "head" },
+        h("span", { class: "badge " + (isH ? "h" : isN ? "n" : "a") }, isH ? "Highlight" : isN ? "Note" : "Answer"),
+        page ? h("span", { class: "pg" }, "p. " + page) : null,
+        h("span", {}, new Date(it.createdAt || Date.now()).toLocaleDateString(undefined, { month: "short", day: "numeric" })),
+        editable(it) ? h("button", { class: "x", "aria-label": "Delete", onclick: () => deleteNote(it) }, "Delete") : null),
+      h("button", { class: "go", onclick: () => { if (isN) return focusSticky(it); if (!isH) showSavedAnswer(it); jumpTo(page, quote); } },
+        isH ? "“" + it.quote + "”" : isN ? (it.text || "(empty note)") : it.question));
+    if (isH) {
+      if (editable(it)) {
+        const ta = h("textarea", { placeholder: "Add a note…", "aria-label": "Note", id: "note-" + it.id });
+        ta.value = it.note || "";
+        ta.addEventListener("change", () => {
+          const v = ta.value.trim(); if (v === (it.note || "")) return;
+          if (String(it.id).startsWith("local-")) { it.note = v; return; }
+          S.db.doc("papers/" + S.paper.id + "/notes/" + it.id).update({ note: v }).catch(() => toast("Couldn't save the note."));
+        });
+        card.append(ta);
+      } else if (it.note) card.append(h("div", { style: "font-size:12px;color:var(--muted)" }, it.note));
+    }
+    list.append(card);
+  }
+}
+function showSavedAnswer(it) {
+  if (window.matchMedia("(max-width: 860px)").matches) return;
+  const chat = $("#chat");
+  chat.append(h("div", { class: "msg-q" }, it.question, h("span", { class: "ctx" }, "saved answer")));
+  const a = h("div", { class: "msg-a" });
+  renderAnswer(a, it.answer, (it.cites || []).map((c) => ({ ...c, ok: c.ok !== false })));
+  chat.append(a); a.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- asking ----------
+function renderCtx() {
+  const pill = $("#ctxPill");
+  if (!S.ctx) { pill.hidden = true; return; }
+  pill.hidden = false;
+  $("#ctxText").textContent = "About p. " + S.ctx.page + ": “" + S.ctx.text + "”";
+}
+function renderAnswer(box, text, cites) {
+  const body = h("div", { class: "body" });
+  let ul = null;
+  for (const line of String(text).split(/\n+/)) {
+    const t = line.trim(); if (!t) continue;
+    if (/^[-•*]\s+/.test(t)) { if (!ul) { ul = h("ul"); body.append(ul); } ul.append(h("li", {}, t.replace(/^[-•*]\s+/, ""))); }
+    else { ul = null; body.append(h("p", {}, t)); }
+  }
+  box.append(body);
+  if (cites?.length) {
+    const wrap = h("div", { class: "cites" });
+    for (const c of cites) {
+      const b = h("button", { class: "cite" + (c.ok ? "" : " unverified"), type: "button", onclick: () => c.page && jumpTo(c.page, c.quote) },
+        h("span", { class: "pg" }, c.page ? "p. " + c.page : "p. ?"),
+        h("span", {}, h("q", {}, c.quote), c.ok ? null : h("small", {}, "Not found word-for-word in the paper. Check this one yourself.")));
+      wrap.append(b);
+    }
+    box.append(wrap);
+  }
+}
+
+const RULES = (title, n, words) => `You are helping a researcher read one research paper: "${title}" (${n} pages). Explain in simple, plain English for someone new to the field: short sentences, define any technical term in a few words, and give a concrete example when it helps.
+Base every claim on the paper's own text. Use the tools to find it: search_paper (keyword search, returns passages with page numbers) and read_page (full text of one page). Do not rely on outside knowledge of this paper. If the paper doesn't say, say so plainly.
+Reply with ONLY a JSON object, no other text:
+{"answer": "...", "citations": [{"page": 12, "quote": "..."}]}
+- answer: ${words || "60-220"} words of plain text. No markdown headings or bold. Line breaks are fine; start a line with "- " for a bullet.
+- citations: 1-4 items. Each quote is copied word for word from the page text you read (10-40 words, one continuous stretch), with that page number, so it can be found and highlighted.`;
+
+function buildPrompt(question, ctx, words) {
+  const title = S.paper?.title || S.localTitle || "this paper";
+  const prior = (words ? [] : [...$("#chat").querySelectorAll(".msg-a[data-q]")]).slice(-2).map((el) => `Earlier question: ${el.dataset.q}\nEarlier answer: ${el.dataset.a}`).join("\n\n");
+  let p = RULES(title, S.n, words) + "\n\n";
+  if (prior) p += "Conversation so far (for follow-up questions):\n" + prior + "\n\n";
+  p += `The reader is currently on page ${S.curPage}.\n`;
+  if (ctx) p += `The reader selected this text on page ${ctx.page}:\n"""${ctx.text}"""\nHere is that page's full text for context:\n"""${S.texts[ctx.page - 1].slice(0, 6000)}"""\n`;
+  if (!S.tools) {
+    const hits = search(question + " " + (ctx?.text || ""), 8);
+    p += "\nPassages from the paper that may be relevant (you have no tools in this view, so use these):\n" + hits.map((x) => `[page ${x.page}] ${x.text}`).join("\n\n") + "\n";
+  }
+  p += "\nQuestion: " + question;
+  return p;
+}
+
+async function ask(question, ctx, opts = {}) {
+  question = String(question || "").trim();
+  if (!question || !S.sample || !S.pdf) return;
+  if (S.ctl) { toast("One question at a time. Wait for this answer, or press Stop."); return; }
+  if (window.matchMedia("(max-width: 860px)").matches) setTab("ask");
+  if (!opts.target) setMode("chat");
+  const chat = opts.target || $("#chat");
+  if (!opts.target) chat.append(h("div", { class: "msg-q" }, question, ctx ? h("span", { class: "ctx" }, "about p. " + ctx.page + ": “" + ctx.text.slice(0, 120) + (ctx.text.length > 120 ? "…" : "") + "”") : null));
+  const a = h("div", { class: "msg-a" });
+  const status = h("div", { class: "status" }, h("span", { class: "dot" }), h("span", {}, "Thinking…"));
+  a.append(status); chat.append(a); a.scrollIntoView({ block: "nearest" });
+  const setStatus = (t) => { status.lastChild.textContent = t; };
+  const ctl = new AbortController(); S.ctl = ctl;
+  $("#askBtn").disabled = true; $("#stopBtn").hidden = false;
+  const tools = S.tools ? [
+    { name: "search_paper", description: "Keyword search over the paper's text. Returns up to 6 passages, each with its page number. Use short queries of 2-8 words; call several times with different words if needed.",
+      inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+      execute: (inp) => { const q = String(inp?.query || ""); setStatus("Searching the paper for “" + q.slice(0, 60) + "”…"); return search(q, 6); } },
+    { name: "read_page", description: "Returns the full text of one page of the paper (1-based page number), up to 7000 characters.",
+      inputSchema: { type: "object", properties: { page: { type: "integer" } }, required: ["page"] },
+      execute: (inp) => { const n = Math.round(Number(inp?.page)); if (!(n >= 1 && n <= S.n)) throw new Error("Page must be between 1 and " + S.n); setStatus("Reading page " + n + "…"); return { page: n, text: S.texts[n - 1].slice(0, 7000) }; } },
+  ] : undefined;
+  try {
+    const out = await S.sample.json(buildPrompt(question, ctx, opts.words), { signal: ctl.signal, tools, modelTier: "default", ...(tools ? {} : { cache: false }) });
+    status.remove();
+    const answer = String(out?.answer || "").trim() || "The answer came back empty. Try asking in a different way.";
+    const cites = (Array.isArray(out?.citations) ? out.citations : []).slice(0, 4)
+      .map((c) => ({ quote: String(c?.quote || "").trim(), page: Math.round(Number(c?.page)) }))
+      .filter((c) => c.quote.length > 8)
+      .map((c) => { const loc = locate(c.quote, c.page); return { quote: c.quote, page: loc.page, ok: loc.ok }; });
+    a.dataset.q = question; a.dataset.a = answer.slice(0, 1200);
+    renderAnswer(a, answer, cites);
+    const firstOk = cites.find((c) => c.ok);
+    if (firstOk) jumpTo(firstOk.page, firstOk.quote);
+    const res = await saveNote({ kind: "answer", question: opts.label || question, answer, cites, context: ctx || null, step: opts.step || null });
+    if (S.canWrite && S.db) {
+      const pin = h("button", { class: "btn sm", type: "button", onclick: async () => {
+        pin.disabled = true;
+        const src = S.paper?.title ? " (from “" + S.paper.title.slice(0, 60) + "”)" : "";
+        await addLogCard({ text: (opts.label || question).slice(0, 300), answer: answer.slice(0, 1500) + src });
+        pin.textContent = "Added to journey"; toast("Added to your journey on the map.");
+      } }, "Add to journey");
+      a.append(h("div", {}, pin));
+    }
+    if (opts.step) renderWalk();
+    a.append(h("div", { class: "msg-meta" }, res?.saved ? "Saved" : (S.paper && S.canWrite ? "" : "Not saved in this view")));
+  } catch (e) {
+    status.remove();
+    const code = e?.code;
+    if (code === "cancelled") a.append(h("div", { class: "msg-meta" }, "Stopped."));
+    else if (code === "not_granted" || code === "sampling_disabled" || code === "capability_disabled") { a.append(h("div", { class: "err" }, "Claude isn't available in this view.")); S.sample = null; updateAskAvailability(); }
+    else if (code === "no_key" || code === "bad_key") a.append(h("div", { class: "err" }, e.message + " (Settings, top right)"));
+    else if (code === "rate_limited") a.append(h("div", { class: "err" }, "Too many questions at once, or your usage limit was reached. Try again in a little while."));
+    else if (code === "invalid_json") { renderAnswer(a, (e.text || "").replace(/[{}"\[\]]/g, " ").slice(0, 1500), []); a.append(h("div", { class: "msg-meta" }, "The answer came back in an unexpected shape, so it has no page links. Ask again for linked quotes.")); }
+    else if (code === "prompt_too_large") a.append(h("div", { class: "err" }, "That was too much text at once. Select a shorter passage."));
+    else a.append(h("div", { class: "err" }, "Something went wrong reaching Claude. Try again."));
+  } finally {
+    S.ctl = null; $("#askBtn").disabled = !S.sample; $("#stopBtn").hidden = true;
+  }
+}
+
+// ---------- selection toolbar ----------
+let selData = null;
+function onSelect() {
+  const tool = $("#seltool");
+  const sel = window.getSelection();
+  const text = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+  if (!text || text.length < 3) { tool.hidden = true; selData = null; return; }
+  const node = sel.anchorNode?.parentElement?.closest?.(".page");
+  if (!node || !$("#pages").contains(node)) { tool.hidden = true; return; }
+  selData = { page: +node.dataset.page, text: text.slice(0, 1500) };
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  tool.hidden = false;
+  $("#selHl").hidden = false;
+  const tw = tool.offsetWidth, th = tool.offsetHeight;
+  tool.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2)) + "px";
+  tool.style.top = (r.top > th + 16 ? r.top - th - 8 : r.bottom + 8) + "px";
+}
+function clearSel() { window.getSelection()?.removeAllRanges(); $("#seltool").hidden = true; }
+
+// ---------- UI wiring ----------
+function setTab(t) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+}
+function wireUI() {
+  setTab("paper");
+  wireMap();
+  wireStickies();
+  renderWalk();
+  $("#segWalk").addEventListener("click", () => setMode("walk"));
+  $("#segChat").addEventListener("click", () => setMode("chat"));
+  $("#selStats").addEventListener("click", () => { if (!selData) return; const d = selData; clearSel(); ask("Explain the numbers and statistics in this passage in plain words." + NUMBERS_RULE, d); });
+  $("#fileIn").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; addFile(f); });
+  const drop = $("#drop"), viewer = $("#viewer");
+  ["dragenter", "dragover"].forEach((ev) => viewer.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => viewer.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  viewer.addEventListener("drop", (e) => { const f = e.dataTransfer?.files?.[0]; if (f) addFile(f); });
+  $("#paperSel").addEventListener("change", (e) => { const p = S.papers.find((x) => x.id === e.target.value); if (p) openPaper(p); });
+  let confirmRm = false, rmT;
+  $("#removeBtn").addEventListener("click", async () => {
+    const b = $("#removeBtn");
+    if (!confirmRm) { confirmRm = true; b.textContent = "Confirm remove"; b.style.color = "var(--danger)"; rmT = setTimeout(() => { confirmRm = false; b.textContent = "Remove"; b.style.color = ""; }, 4000); return; }
+    clearTimeout(rmT); confirmRm = false; b.textContent = "Remove"; b.style.color = "";
+    const p = S.paper; if (!p) return;
+    try {
+      for (const n of S.notes) await S.db.doc("papers/" + p.id + "/notes/" + n.id).delete();
+      await S.db.doc("papers/" + p.id).delete();
+      if (S.assets) await S.assets.delete(p.assetId).catch(() => {});
+      S.paper = null; S.pdf = null; S.notes = [];
+      $("#pages").hidden = true; $("#pagebox").hidden = true; $("#empty").hidden = false; $("#chat").textContent = "";
+      renderSaved(); renderPaperSelect(); updateAskAvailability(); toast("Paper removed.");
+      const next = S.papers.find((x) => x.id !== p.id); if (next) openPaper(next);
+    } catch { toast("Couldn't remove the paper. Try again."); }
+  });
+  $("#pageIn").addEventListener("change", (e) => jumpTo(parseInt(e.target.value, 10) || 1, null));
+  $("#zoomIn").addEventListener("click", () => rezoom(1.15));
+  $("#zoomOut").addEventListener("click", () => rezoom(1 / 1.15));
+  let rT; viewer.addEventListener("scroll", () => { cancelAnimationFrame(rT); rT = requestAnimationFrame(trackPage); }, { passive: true });
+  let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.pdf) { const p = S.curPage; layoutPages(); jumpTo(p, null, false); } }, 250); });
+  document.addEventListener("mouseup", () => setTimeout(onSelect, 10));
+  document.addEventListener("keyup", (e) => { if (e.shiftKey) onSelect(); });
+  viewer.addEventListener("scroll", () => { $("#seltool").hidden = true; }, { passive: true });
+  $("#selHl").addEventListener("click", async () => { if (!selData) return; const d = selData; clearSel(); await saveNote({ kind: "highlight", page: d.page, quote: d.text, note: "" }); applyMarks(d.page); });
+  $("#selExplain").addEventListener("click", () => { if (!selData) return; const d = selData; clearSel(); ask("Explain this passage in simple words. What does it mean, and why does it matter for the paper?", d); });
+  $("#selAsk").addEventListener("click", () => { if (!selData) return; S.ctx = selData; clearSel(); renderCtx(); if (window.matchMedia("(max-width: 860px)").matches) setTab("ask"); $("#qIn").focus(); });
+  $("#ctxClear").addEventListener("click", () => { S.ctx = null; renderCtx(); });
+  $("#composer").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#qIn").value; if (!q.trim()) return; $("#qIn").value = ""; const c = S.ctx; S.ctx = null; renderCtx(); ask(q, c); });
+  $("#qIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); } });
+  $("#stopBtn").addEventListener("click", () => S.ctl?.abort());
+  $("#quick").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const ctxPage = { page: S.curPage, text: S.texts[S.curPage - 1]?.slice(0, 300) || "" };
+    if (b.dataset.q) ask(b.dataset.q);
+    else if (b.dataset.mode === "example") ask("Take the main idea on page " + S.curPage + " and explain it with one concrete, everyday example (outside AI if that helps), then connect the example back to what the paper actually does.", ctxPage);
+    else ask("Explain page " + S.curPage + " in simple words: what is it saying, and how does it fit into the paper?", ctxPage);
+  });
+  $("#filters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.filter = b.dataset.f; $("#filters").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderSaved(); });
+  $("#savedToggle").addEventListener("click", () => { const s = $("#saved"); const c = s.classList.toggle("collapsed"); $("#savedToggle").textContent = c ? "▴" : "▾"; $("#savedToggle").setAttribute("aria-expanded", String(!c)); });
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+}
+// ---------- walkthrough ----------
+const NUMBERS_RULE = " For every number or statistic you mention (percentages, counts, p-values, confidence intervals, effect sizes, test names such as Fisher's exact test), explain in plain words: what it measures, whether the result is strong or weak, and what it does NOT prove. Use an everyday comparison when it helps. Write p-values as a plain sentence (for example, 'p < 0.0001 means a difference this big would almost never happen by chance alone').";
+const STEPS = [
+  { key: "what", label: "What is this paper?", q: "What is this paper, in two or three sentences? Who wrote it, what kind of study is it (experiment, survey, theory, benchmark), and what is it about?" },
+  { key: "question", label: "The main question", q: "What is the main research question this paper asks? State it in one plain sentence, then explain why it matters." },
+  { key: "hypothesis", label: "What they expected", q: "What did the authors expect or hypothesise before running the study? If they never state a hypothesis, say so and describe what they set out to test instead." },
+  { key: "background", label: "What they already knew", q: "What earlier work or understanding did the authors build on? What did they say was already known, and what gap were they filling?" },
+  { key: "design", label: "How they planned the study", q: "How did they plan the study or evaluation? Describe the setup: what the AI or participants were asked to do, what was changed between conditions (the variables), what was kept the same, and how they measured the outcome." },
+  { key: "method", label: "How they ran it", q: "How did they actually run it? Which models or participants, how many runs or sessions, what tools or environment, and any important settings." },
+  { key: "problems", label: "Problems and how they handled them", q: "What problems, risks or limitations came up, and how did the authors handle each one (for example a control condition, a check, or simply admitting it)?" },
+  { key: "results", label: "Results, in plain words", q: "What were the main results? Give the key findings in order of importance." + NUMBERS_RULE, words: "150-380" },
+  { key: "next", label: "What it means and next steps", q: "What do the results mean overall, what do the authors say they do NOT know yet, and what next steps or future work do they suggest?", words: "100-280" },
+];
+function stepAnswers() {
+  const m = new Map();
+  for (const it of allNotes()) if (it.kind === "answer" && it.step && !m.has(it.step)) m.set(it.step, it);
+  return m;
+}
+function renderWalk() {
+  const list = $("#steps"); if (!list) return;
+  const done = stepAnswers(); list.textContent = "";
+  STEPS.forEach((st, i) => {
+    const b = h("button", { class: "step" + (done.has(st.key) ? " done" : ""), type: "button", "aria-current": S.step === st.key ? "true" : "false", onclick: () => openStep(st.key) },
+      h("span", { class: "num" }, String(i + 1)), h("span", { class: "lbl" }, st.label), h("span", { class: "st" }, done.has(st.key) ? "Read" : ""));
+    list.append(h("li", {}, b));
+  });
+}
+function openStep(key, redo) {
+  const st = STEPS.find((x) => x.key === key); if (!st) return;
+  S.step = key; renderWalk();
+  const out = $("#walkOut"); out.hidden = false; out.textContent = "";
+  const idx = STEPS.indexOf(st);
+  out.append(h("h3", {}, (idx + 1) + ". " + st.label));
+  const saved = stepAnswers().get(key);
+  const nav = h("div", { class: "row" },
+    idx < STEPS.length - 1 ? h("button", { class: "btn", type: "button", onclick: () => openStep(STEPS[idx + 1].key) }, "Next: " + STEPS[idx + 1].label) : null);
+  if (saved && !redo) {
+    const a = h("div", { class: "msg-a" });
+    renderAnswer(a, saved.answer, saved.cites || []);
+    out.append(a, nav);
+    nav.append(h("button", { class: "btn ghost", type: "button", onclick: () => openStep(key, true) }, "Ask again"));
+    return;
+  }
+  if (!S.pdf) { out.append(h("p", { class: "walk-intro" }, "Open a paper first.")); return; }
+  if (!S.sample) { out.append(h("p", { class: "walk-intro" }, "Answering needs Claude. It works when this page is opened in Claude.")); return; }
+  const body = h("div", {}); out.append(body);
+  ask(st.q, null, { target: body, step: key, label: st.label, words: st.words || "80-240" }).then(() => out.append(nav));
+}
+function setMode(m) {
+  $("#paneWalk").hidden = m !== "walk"; $("#paneChat").hidden = m !== "chat";
+  $("#segWalk").setAttribute("aria-selected", String(m === "walk")); $("#segChat").setAttribute("aria-selected", String(m === "chat"));
+}
+
+// ---------- sticky notes ----------
+function stickies() { return allNotes().filter((it) => it.kind === "sticky"); }
+function renderStickies() {
+  const want = new Map(stickies().map((it) => [it.id, it]));
+  document.querySelectorAll(".sticky").forEach((el) => {
+    const it = want.get(el.dataset.id);
+    if (!it || !S.pageEls[it.page - 1]?.contains(el)) el.remove();
+  });
+  for (const it of want.values()) {
+    const host = S.pageEls[it.page - 1]; if (!host) continue;
+    let el = host.querySelector('.sticky[data-id="' + CSS.escape(it.id) + '"]');
+    if (!el) { el = buildSticky(it); host.append(el); }
+    if (!el.classList.contains("dragging")) { el.style.left = (it.x * 100) + "%"; el.style.top = (it.y * 100) + "%"; }
+    const ta = el.querySelector("textarea");
+    if (document.activeElement !== ta && ta.value !== (it.text || "")) ta.value = it.text || "";
+    if (S.focusId === it.id) { S.focusId = null; ta.focus(); }
+  }
+}
+function buildSticky(it) {
+  const editable = String(it.id).startsWith("local-") || S.canWrite;
+  const ta = h("textarea", { "aria-label": "Sticky note on page " + it.page, placeholder: "Write a note…", id: "sticky-" + it.id, readonly: !editable });
+  ta.value = it.text || "";
+  const cur = () => stickies().find((x) => x.id === it.id) || it;
+  ta.addEventListener("change", () => { const v = ta.value.trim(); if (v !== (cur().text || "")) updateNote(cur(), { text: v }); });
+  ta.addEventListener("blur", () => { if (editable && !ta.value.trim() && !cur().quote) deleteNote(cur()); });
+  const head = h("div", { class: "sticky-h" }, h("span", {}, "p. " + it.page + (it.quote ? " · on “" + it.quote.slice(0, 40) + "”" : "")),
+    editable ? h("button", { "aria-label": "Delete note", onclick: (e) => { e.stopPropagation(); deleteNote(cur()); } }, "✕") : null);
+  const el = h("div", { class: "sticky", "data-id": it.id }, head, it.quote ? h("blockquote", {}, "“" + it.quote + "”") : null, ta);
+  if (editable) {
+    head.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      e.preventDefault(); head.setPointerCapture(e.pointerId); el.classList.add("dragging");
+      const page = el.parentElement, pr = page.getBoundingClientRect(), er = el.getBoundingClientRect();
+      const ox = e.clientX - er.left, oy = e.clientY - er.top;
+      const move = (ev) => {
+        const x = Math.min(Math.max(0, (ev.clientX - pr.left - ox) / pr.width), 0.98), y = Math.min(Math.max(0, (ev.clientY - pr.top - oy) / pr.height), 0.97);
+        el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.dataset.x = x; el.dataset.y = y;
+      };
+      const up = () => {
+        head.removeEventListener("pointermove", move); head.removeEventListener("pointerup", up); head.removeEventListener("pointercancel", up);
+        el.classList.remove("dragging");
+        if (el.dataset.x != null) updateNote(cur(), { x: +el.dataset.x, y: +el.dataset.y });
+      };
+      head.addEventListener("pointermove", move); head.addEventListener("pointerup", up); head.addEventListener("pointercancel", up);
+    });
+  }
+  return el;
+}
+async function addSticky(page, x, y, quote) {
+  const res = await saveNote({ kind: "sticky", page, x, y, text: "", quote: quote || null });
+  if (res) { S.focusId = res.id; renderStickies(); }
+}
+function focusSticky(it) {
+  jumpTo(it.page, null, false).then(() => {
+    const el = document.querySelector('.sticky[data-id="' + CSS.escape(it.id) + '"]');
+    if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.querySelector("textarea").focus({ preventScroll: true }); }
+  });
+}
+function setPlacing(on) {
+  S.placing = on; $("#viewer").classList.toggle("placing", on);
+  const b = $("#placeBtn"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  b.textContent = on ? "Click a page… (Esc)" : "Sticky note";
+}
+function wireStickies() {
+  $("#placeBtn").addEventListener("click", () => setPlacing(!S.placing));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.placing) setPlacing(false); });
+  $("#pages").addEventListener("click", (e) => {
+    if (!S.placing || e.target.closest(".sticky")) return;
+    const page = e.target.closest(".page"); if (!page) return;
+    const r = page.getBoundingClientRect();
+    setPlacing(false);
+    addSticky(+page.dataset.page, Math.min((e.clientX - r.left) / r.width, 0.8), Math.min((e.clientY - r.top) / r.height, 0.92));
+  });
+  $("#selNote").addEventListener("click", () => {
+    if (!selData) return;
+    const d = selData, sel = window.getSelection(), page = S.pageEls[d.page - 1];
+    let x = 0.62, y = 0.1;
+    try { const rr = sel.getRangeAt(0).getBoundingClientRect(), pr = page.getBoundingClientRect(); x = Math.min(Math.max(0, (rr.right - pr.left) / pr.width + 0.01), 0.8); y = Math.min(Math.max(0, (rr.top - pr.top) / pr.height), 0.92); } catch {}
+    clearSel(); addSticky(d.page, x, y, d.text.slice(0, 300));
+  });
+}
+
+// ---------- research map ----------
+const KIND = { claim: "Claim", hypothesis: "Hypothesis", method: "Design", run: "Experiment", assumption: "Assumption", next: "Next step", question: "Question", reason: "Reason", finding: "Finding", gap: "Gap", source: "Source", paper: "Paper", log: "Log" };
+S.openLogs = new Set();
+S.cards = []; S.edges = []; S.cam = { x: 40, y: 40, z: 1 };
+try { const c = JSON.parse(store.get("cr-cam") || "null"); if (c && isFinite(c.x) && isFinite(c.y) && c.z > 0) S.cam = c; } catch {}
+function setView(v) {
+  S.view = v; document.body.dataset.view = v; store.set("cr-view", v);
+  $("#vMap").setAttribute("aria-selected", String(v === "map")); $("#vReader").setAttribute("aria-selected", String(v === "reader"));
+  if (v === "map") { renderLib(); renderBoard(); }
+  else if (!S.pdf && S.papers.some((p) => p.assetId)) { const last = store.get("cr-last"); const r = S.papers.filter((p) => p.assetId); openPaper(r.find((p) => p.id === last) || r[0]); }
+  else if (S.pdf) setTimeout(() => { if (S.pageEls.length && Math.abs(fitScale() - S.scale) > 0.01) { const p = S.curPage; layoutPages(); jumpTo(p, null, false); } }, 0);
+}
+S.placingPapers = new Set(); S.metaTried = new Set();
+async function fixPaperMeta() {
+  if (!S.canWrite || !S.db || !pdfjs) return;
+  for (const p of S.papers) {
+    if (S.metaTried.has(p.id) || (!looksLikeFileName(p.title) && p.authors) || !p.assetId) continue;
+    S.metaTried.add(p.id);
+    try {
+      const res = await fetch("/_blob/" + p.assetId); if (!res.ok) continue;
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false }).promise;
+      let info = null; try { info = (await doc.getMetadata())?.info || null; } catch {}
+      const tc = await (await doc.getPage(1)).getTextContent();
+      const m = metaFrom(info, tc, p.title); doc.destroy();
+      const patch = {};
+      if (looksLikeFileName(p.title) && m.title && !looksLikeFileName(m.title)) patch.title = m.title;
+      if (!p.authors && m.authors) patch.authors = m.authors;
+      if (!p.year && m.year) patch.year = m.year;
+      if (Object.keys(patch).length) await S.db.doc("papers/" + p.id).update(patch);
+    } catch {}
+  }
+}
+async function ensurePaperCards() {
+  if (!S.canWrite || !S.cardsLoaded || !S.papersLoaded) return;
+  // Only papers uploaded as PDFs are placed automatically; reading-list entries arrive with their own cards.
+  const missing = S.papers.filter((p) => p.assetId && Date.now() - (p.addedAt || 0) > 8000 && !S.cards.some((c) => c.type === "paper" && c.paperId === p.id) && !S.placingPapers.has(p.id));
+  if (!missing.length) return;
+  const minX = Math.min(0, ...S.cards.map((c) => c.x || 0));
+  const col = S.cards.filter((c) => c.type === "paper" && (c.x || 0) === minX - 360).length;
+  for (const [i, p] of missing.entries()) {
+    S.placingPapers.add(p.id);
+    const ref = S.db.collection("map/main/cards").doc();
+    await mapWrite(() => ref.set({ type: "paper", kind: "paper", paperId: p.id, x: minX - 360, y: 40 + (col + i) * 260, createdAt: Date.now() }));
+  }
+}
+function subscribeMap() {
+  S.db.collection("map/main/cards").onSnapshot((snap) => { S.cards = snap.docs.map((d) => ({ id: d.id, ...d.data() })); if (!snap.metadata?.fromCache) { S.cardsLoaded = true; ensurePaperCards(); } renderLib(); scheduleBoard(); }, () => {});
+  S.db.collection("map/main/edges").onSnapshot((snap) => { S.edges = snap.docs.map((d) => ({ id: d.id, ...d.data() })); scheduleBoard(); }, () => {});
+}
+function statsOf(notes) {
+  const steps = new Set(notes.filter((n) => n.kind === "answer" && n.step).map((n) => n.step)).size;
+  const hl = notes.filter((n) => n.kind === "highlight"), st = notes.filter((n) => n.kind === "sticky" && (n.text || "").trim());
+  return { steps, highlights: hl.length, notes: st.length, answers: notes.filter((n) => n.kind === "answer").length,
+    recent: [...st.slice(0, 2).map((n) => ({ t: "n", page: n.page, text: String(n.text).slice(0, 140) })), ...hl.slice(0, 3).map((n) => ({ t: "h", page: n.page, text: String(n.quote).slice(0, 140) }))].slice(0, 4) };
+}
+function syncStats(pid, fromCache) {
+  if (fromCache || !S.canWrite || !S.paper || S.paper.id !== pid) return;
+  const st = statsOf(S.notes);
+  const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+  if (stable(st) === stable(S.paper.stats || null)) return;
+  S.paper.stats = st;
+  S.db.doc("papers/" + pid).update({ stats: st }).catch(() => {});
+}
+function paperMeta(p) {
+  const st = p?.stats || {};
+  const bits = [(st.steps || 0) + "/" + STEPS.length + " steps"];
+  if (st.highlights) bits.push(st.highlights + " highlight" + (st.highlights > 1 ? "s" : ""));
+  if (st.notes) bits.push(st.notes + " note" + (st.notes > 1 ? "s" : ""));
+  if (p?.lastPage > 1) bits.push("p. " + p.lastPage + (p.pages ? "/" + p.pages : ""));
+  return bits.join(" · ");
+}
+function renderLib() {
+  const list = $("#libList"); if (!list) return;
+  const sig = JSON.stringify([S.papers, S.cards.filter((c) => c.type === "paper").map((c) => c.paperId), S.libFocus && [S.libFocus.claimId, S.libFocus.ids, S.libFocus.fresh], S.canWrite, !!S.db]);
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig;
+  list.textContent = "";
+  if (!S.db) { list.append(h("p", { class: "meta" }, "The library and map are saved when this page is opened in Claude.")); return; }
+  if (!S.papers.length) { list.append(h("p", { class: "meta" }, "No papers yet. Add a PDF to start your library. New papers also appear on the map.")); }
+  let papers = S.papers;
+  if (S.libFocus) {
+    const ids = new Set(S.libFocus.ids);
+    papers = S.papers.filter((p) => ids.has(p.id));
+    list.append(h("div", { class: "libfocus" }, h("b", {}, "Literature for this claim"), h("div", { class: "q" }, S.libFocus.text),
+      h("div", { class: "row" }, h("span", {}, papers.length + " paper" + (papers.length === 1 ? "" : "s") + " · " + papers.filter((p) => p.assetId).length + " ready to read"),
+        h("button", { class: "btn sm ghost", type: "button", onclick: () => { S.libFocus = null; renderLib(); } }, "Show all papers"))));
+  }
+  const fresh = S.libFocus?.fresh; if (S.libFocus) S.libFocus.fresh = false;
+  for (const p of papers) {
+    const onMap = S.cards.find((c) => c.type === "paper" && c.paperId === p.id);
+    const steps = p.stats?.steps || 0;
+    list.append(h("div", { class: "libitem" + (fresh ? " fresh" : ""), style: p.assetId ? null : "background:#fff;border-left-color:#e7a855" },
+      h("div", { class: "t" }, p.title || "Untitled paper"),
+      p.authors ? h("div", { class: "meta", title: p.authors }, shortAuthors(p.authors) + (p.year ? " · " + p.year : "")) : null,
+      h("div", { class: "bar", "aria-label": steps + " of " + STEPS.length + " walkthrough steps read" }, h("i", { style: "width:" + Math.round((steps / STEPS.length) * 100) + "%" })),
+      h("div", { class: "meta" }, paperMeta(p)),
+      h("div", { class: "acts" },
+        p.assetId ? h("button", { class: "btn sm primary", onclick: () => openFromMap(p.id) }, "Open")
+          : (S.canWrite ? h("button", { class: "btn sm primary", onclick: () => attachPdf(p) }, "Attach PDF") : h("span", { class: "tag todo" }, "Reading list")),
+        /^https:\/\//i.test(p.url || "") ? extLink(p.url, p.arxiv ? "arXiv ↗" : "Link ↗") : null,
+        onMap ? h("button", { class: "btn sm", onclick: () => centerOn(onMap) }, "Show on map")
+          : (S.canWrite ? h("button", { class: "btn sm", onclick: () => { S.placingPapers.add(p.id); addCard({ type: "paper", paperId: p.id, kind: "paper" }); } }, "Place on map") : null),
+        S.canWrite ? h("button", { class: "btn sm ghost", onclick: (e) => renamePaper(p, e.currentTarget.closest(".libitem").querySelector(".t")) }, "Rename") : null)));
+  }
+}
+function renamePaper(p, titleEl) {
+  const inp = h("input", { class: "rename", "aria-label": "Paper title", id: "rename-" + p.id }); inp.value = p.title || "";
+  titleEl.replaceWith(inp); inp.focus(); inp.select();
+  const done = (save) => { const v = inp.value.trim(); if (save && v && v !== p.title) mapWrite(() => S.db.doc("papers/" + p.id).update({ title: v.slice(0, 300) })); renderLib(); scheduleBoard(); };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); if (e.key === "Escape") { inp.value = p.title || ""; inp.blur(); } });
+  inp.addEventListener("blur", () => done(true));
+}
+function attachPdf(p) {
+  if (!S.assets || !S.canWrite) { toast("Only the owner can add PDFs, inside Claude."); return; }
+  const inp = h("input", { type: "file", accept: "application/pdf,.pdf", class: "sr" }); document.body.append(inp);
+  inp.addEventListener("change", async () => {
+    const f = inp.files?.[0]; inp.remove(); if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast("PDFs up to 20 MB can be saved."); return; }
+    toast("Adding the PDF…");
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise; const pages = doc.numPages; doc.destroy();
+      const up = await S.assets.upload(f, { type: "application/pdf" });
+      await S.db.doc("papers/" + p.id).update({ assetId: up.id, pages });
+      toast("PDF added. You can open it now.");
+    } catch { toast("That PDF couldn't be added. Try another file."); }
+  });
+  inp.click();
+}
+async function openFromMap(pid, page, quote) {
+  const p = S.papers.find((x) => x.id === pid); if (!p) return;
+  if (!p.assetId) { toast("Attach this paper's PDF to read it here."); return; }
+  S.view = "reader"; document.body.dataset.view = "reader"; store.set("cr-view", "reader");
+  $("#vMap").setAttribute("aria-selected", "false"); $("#vReader").setAttribute("aria-selected", "true");
+  if (S.paper?.id !== pid || !S.pdf) await openPaper(p);
+  else if (Math.abs(fitScale() - S.scale) > 0.01) layoutPages();
+  if (page) jumpTo(page, quote || null, !!quote);
+}
+
+// research stages: columns on the canvas + an at-a-glance strip
+const DEFAULT_STAGES = [
+  { key: "background", label: "Background & literature", sub: "What is already known", x: 0, w: 1900, status: "done" },
+  { key: "question", label: "Research question", sub: "What I'm asking", x: 1900, w: 640, status: "done" },
+  { key: "hypotheses", label: "Hypotheses & predictions", sub: "What I expected, written down first", x: 2540, w: 640, status: "done" },
+  { key: "design", label: "Study design & evals", sub: "How it is set up and measured", x: 3180, w: 680, status: "done" },
+  { key: "experiments", label: "Experiments & runs", sub: "What was run", x: 3860, w: 680, status: "done" },
+  { key: "results", label: "Results & analysis", sub: "What came out", x: 4540, w: 640, status: "done" },
+  { key: "assumptions", label: "Assumptions & limitations", sub: "What I'm taking as true, and what limits it", x: 5180, w: 680, status: "doing" },
+  { key: "next", label: "Next steps", sub: "Where it goes next", x: 5860, w: 680, status: "todo" },
+];
+S.stages = DEFAULT_STAGES;
+const ST_LABEL = { done: "Done", doing: "In progress", todo: "To do" };
+function subscribeStages() {
+  S.db.doc("map/main").onSnapshot((d) => { const st = d.exists ? d.data()?.stages : null; S.stages = Array.isArray(st) && st.length ? st : DEFAULT_STAGES; scheduleBoard(); renderStrip(); }, () => {});
+}
+function stageOf(c) { const cx = (c.x || 0) + 125; return S.stages.find((st) => cx >= st.x && cx < st.x + st.w); }
+function cycleStage(i) {
+  if (!S.canWrite) return;
+  const order = ["todo", "doing", "done"];
+  const next = S.stages.map((st, j) => j === i ? { ...st, status: order[(order.indexOf(st.status) + 1) % 3] } : st);
+  S.stages = next; renderBoard(); renderStrip();
+  mapWrite(() => S.db.doc("map/main").set({ stages: next }));
+}
+const STAGE_COLORS = ["#3d3da8", "#2a4f86", "#a0338f", "#2f5f8f", "#8a4b16", "#2f7a4f", "#6b5a14", "#3f6b1e"];
+const FRAME_TOP = -420, HEAD_H = 150;
+function renderBands() {
+  const world = $("#world");
+  world.querySelectorAll(".band").forEach((b) => b.remove());
+  const boxes = S.cards.map((c) => ({ c, b: cardBox(c.id) })).filter((x) => x.b);
+  S.stages.forEach((st, i) => {
+    const inside = boxes.filter(({ c }) => c.kind !== "log" && stageOf(c) === st);
+    const bottom = Math.max(FRAME_TOP + HEAD_H + 260, ...inside.map(({ b }) => b.y + b.h + 50));
+    const editable = S.canWrite;
+    const take = h("div", { class: "take" + (st.takeaway ? "" : " empty") + (editable ? " edit" : ""), title: editable ? "Click to edit this stage's one-line takeaway" : null },
+      st.takeaway || (editable ? "Add a one-line takeaway…" : ""));
+    if (editable) take.addEventListener("click", () => {
+      const inp = h("input", { class: "take", "aria-label": "Takeaway for " + st.label, id: "take-" + st.key }); inp.value = st.takeaway || "";
+      take.replaceWith(inp); inp.focus();
+      const done = () => { const v = inp.value.trim(); if (v !== (st.takeaway || "")) { const next = S.stages.map((x, j) => j === i ? { ...x, takeaway: v } : x); S.stages = next; mapWrite(() => S.db.doc("map/main").set({ stages: next })); } renderBands(); };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); if (e.key === "Escape") { inp.value = st.takeaway || ""; inp.blur(); } });
+      inp.addEventListener("blur", done);
+    });
+    const pill = h(editable ? "button" : "span", { class: "stpill st-" + st.status, type: editable ? "button" : null, title: editable ? "Click to change status" : null, onclick: editable ? () => cycleStage(i) : null },
+      h("span", { class: "d" }), ST_LABEL[st.status] || "To do");
+    const band = h("div", { class: "band", style: `left:${st.x + 12}px;top:${FRAME_TOP}px;width:${st.w - 24}px;height:${bottom - FRAME_TOP}px;--sc:${STAGE_COLORS[i % STAGE_COLORS.length]}` },
+      h("div", { class: "band-h" }, h("div", { class: "row1" }, h("span", { class: "no" }, String(i + 1)), h("div", { class: "nm", title: st.label }, st.label), pill),
+        h("div", { class: "sub" }, st.sub || ""), take));
+    world.prepend(band);
+  });
+  const logs = boxes.filter(({ c }) => c.kind === "log");
+  if (logs.length) {
+    const x0 = Math.min(...logs.map(({ b }) => b.x)) - 28, x1 = Math.max(...logs.map(({ b }) => b.x + b.w)) + 28;
+    const y0 = Math.min(...logs.map(({ b }) => b.y)) - 80, y1 = Math.max(...logs.map(({ b }) => b.y + b.h)) + 30;
+    world.prepend(h("div", { class: "band", style: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;--sc:#4f5d70` },
+      h("div", { class: "lane-h" }, h("span", { class: "nm" }, "Journey log"), h("span", { class: "sub" }, "Every question I asked, and how it got resolved, in order"))));
+  }
+}
+function tidyColumns() {
+  if (!S.canWrite) return;
+  for (const st of S.stages) {
+    if (st.key === "background") continue;
+    const cards = S.cards.filter((c) => c.kind !== "log" && stageOf(c) === st).sort((a, b) => (a.y || 0) - (b.y || 0));
+    let y = FRAME_TOP + HEAD_H + 20;
+    for (const c of cards) {
+      const b = cardBox(c.id); const w = b?.w || 250, hgt = b?.h || 140;
+      const x = Math.round(st.x + (st.w - w) / 2);
+      if (c.x !== x || c.y !== y) { c.x = x; c.y = y; mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ x, y })); }
+      y += hgt + 28;
+    }
+  }
+  renderBoard(); toast("Columns tidied.");
+}
+const SHORT = { background: "Background", question: "Question", hypotheses: "Hypotheses", design: "Design & evals", experiments: "Experiments", results: "Results", assumptions: "Assumptions", next: "Next steps" };
+function renderStrip() {
+  const strip = $("#stageStrip"); if (!strip) return; strip.textContent = "";
+  S.stages.forEach((st, i) => {
+    if (i) strip.append(h("span", { class: "stsep" + (S.stages[i - 1].status === "done" ? " done" : ""), "aria-hidden": "true" }));
+    const n = S.cards.filter((c) => c.kind !== "log" && stageOf(c) === st).length;
+    strip.append(h("button", { class: "stchip st-" + st.status, type: "button", title: st.label + " · " + (ST_LABEL[st.status] || "To do") + " · " + n + " cards", onclick: () => goStage(st) },
+      h("span", { class: "c" }, st.status === "done" ? "✓" : String(i + 1)), SHORT[st.key] || st.label, n ? h("span", { class: "n" }, String(n)) : null));
+  });
+}
+function goStage(st) {
+  const b = $("#board"); const z = Math.min(S.cam.z, 0.9);
+  S.cam.z = z; S.cam.x = b.clientWidth / 2 - (st.x + st.w / 2) * z; S.cam.y = 70 - (FRAME_TOP + 10) * z; applyCam();
+}
+
+// quick scan: what it is / what they did / what they found, from the paper's own text
+async function paperTexts(p) {
+  if (S.paper?.id === p.id && S.texts.length) return S.texts;
+  const res = await fetch("/_blob/" + p.assetId).catch(() => null); if (!res?.ok) throw { code: "fetch" };
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false }).promise;
+  const out = [];
+  for (let i = 1; i <= doc.numPages; i++) { const tc = await (await doc.getPage(i)).getTextContent(); out.push(tc.items.map((it) => (it.str || "") + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ")); }
+  doc.destroy(); return out;
+}
+function excerptOf(texts) {
+  const n = texts.length, pick = new Set([0, 1, 2, 3, n - 2, n - 1].filter((i) => i >= 0 && i < n));
+  const kw = /(results?|we find|findings|conclusions?|discussion|limitations?|in summary|we show)/gi;
+  texts.map((t, i) => ({ i, s: (t.match(kw) || []).length })).filter((x) => !pick.has(x.i)).sort((a, b) => b.s - a.s).slice(0, 5).forEach((x) => pick.add(x.i));
+  let out = "";
+  for (const i of [...pick].sort((a, b) => a - b)) { const chunk = `\n[page ${i + 1}]\n` + texts[i].slice(0, 5000); if (out.length + chunk.length > 60000) break; out += chunk; }
+  return out;
+}
+async function quickScan(p) {
+  if (!S.sample) { toast("Quick scan needs Claude. It works when this page is opened in Claude."); return; }
+  S.scanning.add(p.id); renderBoard();
+  try {
+    const texts = await paperTexts(p);
+    const prompt = `You are explaining a research paper to someone new to the field. Paper: "${p.title || "untitled"}"${p.authors ? " by " + p.authors.slice(0, 200) : ""}. Below are excerpts from it, each marked with its page number. Use only these excerpts.
+Reply with ONLY a JSON object: {"is": "...", "did": "...", "found": "...", "cites": [{"page": 3, "quote": "..."}]}
+- is: what this paper is about, 1-2 short sentences.
+- did: what they did (the setup, which models or data, what they changed or compared), 2-3 short sentences.
+- found: what they found, 2-4 short sentences. Explain any number or statistic in plain words (for example, what a p-value or percentage means here).
+- cites: 2-3 quotes copied word for word from the excerpts (10-30 words each) that back the findings, with their page numbers.
+Use plain, simple words and short sentences. Define any technical term in a few words. No markdown.
+
+EXCERPTS:${excerptOf(texts)}`;
+    const out = await S.sample.json(prompt, { modelTier: "default" });
+    const al = texts.map(alnum);
+    const cites = (Array.isArray(out?.cites) ? out.cites : []).slice(0, 3).map((c) => ({ quote: String(c?.quote || "").trim(), page: Math.round(Number(c?.page)) })).filter((c) => c.quote.length > 8)
+      .map((c) => { if (c.page >= 1 && c.page <= al.length && findQuote(al[c.page - 1], c.quote)) return { ...c, ok: true }; const i = al.findIndex((a) => findQuote(a, c.quote)); return i >= 0 ? { ...c, page: i + 1, ok: true } : { ...c, ok: false }; });
+    const scan = { is: String(out?.is || "").trim(), did: String(out?.did || "").trim(), found: String(out?.found || "").trim(), cites, at: Date.now() };
+    if (!scan.is && !scan.found) throw { code: "empty" };
+    if (S.canWrite && S.db) await S.db.doc("papers/" + p.id).update({ quickscan: scan }); else S.localScans[p.id] = scan;
+    S.openScan.add(p.id);
+  } catch (e) {
+    const code = e?.code;
+    toast(code === "no_key" || code === "bad_key" ? e.message : code === "not_granted" || code === "sampling_disabled" ? "Claude isn't available in this view." : code === "rate_limited" ? "Too many requests right now. Try again in a little while." : code === "fetch" ? "This paper's PDF couldn't be read." : "Quick scan didn't work this time. Try again.");
+  } finally { S.scanning.delete(p.id); renderBoard(); }
+}
+
+// claim trees: a claim's literature hangs below it
+S.claimOpen = {}; S.libFocus = null; S.openScan = new Set(); S.scanning = new Set(); S.localScans = {};
+const cardById = (id) => S.cards.find((c) => c.id === id);
+function claimChildren(id) {
+  const out = new Set();
+  for (const e of S.edges) {
+    if (e.from === id && cardById(e.to)?.type === "paper") out.add(e.to);
+    if (e.to === id && cardById(e.from)?.type === "paper") out.add(e.from);
+  }
+  return [...out];
+}
+function claimIsOpen(c) { return c.id in S.claimOpen ? S.claimOpen[c.id] : c.open === true; }
+function hiddenCards() {
+  const parents = new Map();
+  for (const c of S.cards) if (c.kind === "claim") for (const k of claimChildren(c.id)) { if (!parents.has(k)) parents.set(k, []); parents.get(k).push(c); }
+  const hidden = new Set();
+  for (const [k, ps] of parents) if (ps.every((c) => !claimIsOpen(c))) hidden.add(k);
+  return hidden;
+}
+async function toggleClaim(c) {
+  const open = !claimIsOpen(c); S.claimOpen[c.id] = open;
+  const kids = claimChildren(c.id);
+  if (open) {
+    S.libFocus = { claimId: c.id, text: c.text || "Claim", ids: kids.map((k) => cardById(k)?.paperId).filter(Boolean), fresh: true };
+    const box = cardBox(c.id) || { x: c.x, y: c.y, w: 250, h: 120 };
+    const bottom = box.y + box.h;
+    const kidCards = kids.map(cardById).filter(Boolean);
+    if (kidCards.some((k) => (k.y || 0) < bottom + 20)) {
+      const gap = 310, total = (kidCards.length - 1) * gap, x0 = box.x + box.w / 2 - 140 - total / 2;
+      kidCards.forEach((k, i) => { k.x = Math.round(x0 + i * gap); k.y = Math.round(bottom + 110); mapWrite(() => S.db.doc("map/main/cards/" + k.id).update({ x: k.x, y: k.y })); });
+    }
+  } else if (S.libFocus?.claimId === c.id) S.libFocus = null;
+  if (S.canWrite) mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ open }));
+  renderLib(); renderBoard();
+}
+
+// board rendering
+let boardPending = false;
+function scheduleBoard() { if (boardPending) return; boardPending = true; requestAnimationFrame(() => { boardPending = false; renderBoard(); }); }
+function boardBusy() { const a = document.activeElement; return (a && $("#board").contains(a) && /TEXTAREA|INPUT/.test(a.tagName)) || S.dragCard || S.linking; }
+function applyCam() {
+  const { x, y, z } = S.cam;
+  const W = $("#world"); W.style.transform = `translate(${x}px,${y}px) scale(${z})`;
+  W.classList.toggle("far", z < 0.5); W.style.setProperty("--inv", String(Math.min(2.6, 0.55 / z)));
+  const b = $("#board"); b.style.backgroundSize = 22 * z + "px " + 22 * z + "px"; b.style.backgroundPosition = x + "px " + y + "px";
+  clearTimeout(S.camT); S.camT = setTimeout(() => store.set("cr-cam", JSON.stringify(S.cam)), 400);
+}
+function renderBoard() {
+  if (S.view !== "map") return;
+  if (boardBusy()) { S.boardDirty = true; return; }
+  S.boardDirty = false;
+  const world = $("#world");
+  const hidden = hiddenCards();
+  const sigOf = (c) => JSON.stringify([c, c.type === "paper" ? S.papers.find((x) => x.id === c.paperId) || null : null,
+    c.kind === "claim" ? [claimIsOpen(c), claimChildren(c.id).length] : null, c.kind === "log" ? S.openLogs.has(c.id) : null, S.canWrite,
+    c.type === "paper" ? [S.openScan.has(c.paperId), S.scanning.has(c.paperId), !!S.localScans[c.paperId], !!S.sample] : null]);
+  const existing = new Map([...world.querySelectorAll(".card")].map((el) => [el.dataset.id, el]));
+  for (const c of S.cards) {
+    if (hidden.has(c.id)) continue;
+    const sig = sigOf(c), old = existing.get(c.id);
+    existing.delete(c.id);
+    if (old && old.dataset.sig === sig) continue;
+    const el = buildCard(c); el.dataset.sig = sig;
+    if (old) old.replaceWith(el); else world.append(el);
+  }
+  for (const el of existing.values()) el.remove();
+  const hint = $("#boardHint");
+  if (store.get("cr-hint-off")) hint.hidden = true;
+  hint.textContent = !S.db ? "The map is saved when this page is opened in Claude."
+    : !S.cards.length ? (S.canWrite ? "Start with a Question card on the left, or add a paper. Then drag a card's dot onto another card to link them." : "This map is empty.")
+    : S.canWrite ? "Drag cards to move them · drag a card's dot onto another card to link · Ctrl+scroll to zoom" : "View only · drag the background to move around";
+  hint.append(h("button", { type: "button", "aria-label": "Hide tip", onclick: () => { hint.hidden = true; store.set("cr-hint-off", "1"); } }, "✕"));
+  renderBands(); renderStrip();
+  applyCam(); drawEdges();
+  if (!S.fittedOnce && S.cardsLoaded && S.cards.length) {
+    S.fittedOnce = true;
+    const b = $("#board").getBoundingClientRect();
+    const anyVisible = [...world.querySelectorAll(".card")].some((el) => { const r = el.getBoundingClientRect(); return r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom; });
+    if (!anyVisible) fitMap();
+  }
+  if (S.focusCard) { const ta = world.querySelector('.card[data-id="' + CSS.escape(S.focusCard) + '"] textarea'); S.focusCard = null; ta?.focus(); }
+}
+function autosize(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+function buildCard(c) {
+  const kind = c.type === "paper" ? "paper" : (KIND[c.kind] ? c.kind : "question");
+  const el = h("div", { class: "card k-" + kind, "data-id": c.id, style: `left:${c.x || 0}px;top:${c.y || 0}px` });
+  const head = h("div", { class: "ch" }, KIND[kind]);
+  el.append(head);
+  const body = h("div", { class: "cb" });
+  if (c.type === "paper") {
+    const p = S.papers.find((x) => x.id === c.paperId);
+    head.className = "ch paperbar"; head.textContent = "";
+    head.append(h("span", { class: "xm" }, "✕"), h("span", {}, p?.arxiv ? "arXiv " + p.arxiv : (p?.venue || "Paper")), p?.year ? h("span", { style: "opacity:.7" }, "· " + p.year) : null);
+    head.firstChild.textContent = p?.arxiv ? "χ" : "¶";
+    if (!p) body.append(h("div", { class: "meta" }, "This paper was removed from the library."));
+    else {
+      body.append(h("div", { class: "ptitle" }, p.title || "Untitled paper"));
+      if (p.authors) body.append(h("div", { class: "authors", title: p.authors }, shortAuthors(p.authors)));
+      const steps = p.stats?.steps || 0;
+      if (p.assetId) {
+        body.append(h("div", { class: "bar" }, h("i", { style: "width:" + Math.round((steps / STEPS.length) * 100) + "%" })), h("div", { class: "meta" }, paperMeta(p)));
+        const rec = p.stats?.recent || [];
+        if (rec.length) {
+          const learned = h("div", { class: "learned" });
+          for (const r of rec) learned.append(h("button", { type: "button", title: "Open at p. " + r.page, onclick: () => openFromMap(p.id, r.page, r.t === "h" ? r.text : null) },
+            r.t === "n" ? h("span", { class: "n" }, r.text) : "“" + r.text + "”", " · p. " + r.page));
+          body.append(learned);
+        }
+      } else body.append(h("div", { class: "pmeta" }, h("span", { class: "tag todo" }, "Reading list"), h("span", { class: "meta" }, "PDF not added yet")));
+      const acts = h("div", { class: "acts" });
+      const scan = p.quickscan || S.localScans[p.id];
+      const scanOpen = S.openScan.has(p.id), busy = S.scanning.has(p.id);
+      acts.append(h("button", { class: "btn sm scanbtn", type: "button", "aria-expanded": String(!!scan && scanOpen), "aria-disabled": String(!p.assetId || busy),
+        title: p.assetId ? "What it is, what they did, what they found" : "Attach the PDF first",
+        onclick: (e) => { e.stopPropagation(); if (!p.assetId) { toast("Attach this paper's PDF first, then Quick scan can read it."); return; } if (busy) return;
+          if (scan) { if (scanOpen) S.openScan.delete(p.id); else S.openScan.add(p.id); renderBoard(); } else quickScan(p); } },
+        busy ? "Scanning…" : scan ? (scanOpen ? "Hide scan" : "Quick scan ▾") : p.assetId ? "Quick scan" : "Quick scan (attach PDF first)"));
+      if (p.assetId) acts.append(h("button", { class: "btn sm primary", type: "button", onclick: () => openFromMap(p.id) }, "Open paper"));
+      else if (S.canWrite) acts.append(h("button", { class: "btn sm primary", type: "button", onclick: () => attachPdf(p) }, "Attach PDF"));
+      if (/^https:\/\//i.test(p.url || "")) acts.append(extLink(p.url, p.arxiv ? "arXiv ↗" : "Link ↗"));
+      body.append(acts);
+      if (scan && scanOpen) {
+        const sec = (label, text) => text ? h("div", { class: "sec" }, h("b", {}, label), h("p", {}, text)) : null;
+        const box = h("div", { class: "scan" }, sec("What it is", scan.is), sec("What they did", scan.did), sec("What they found", scan.found));
+        if (scan.cites?.length) {
+          const row = h("div", { class: "cites" });
+          for (const ct of scan.cites) row.append(h("button", { class: "pgchip" + (ct.ok ? "" : " unverified"), type: "button", title: (ct.ok ? "" : "Not found word-for-word. ") + "“" + ct.quote + "”",
+            onclick: (e) => { e.stopPropagation(); openFromMap(p.id, ct.page, ct.ok ? ct.quote : null); } }, "p. " + (ct.page || "?")));
+          box.append(row);
+        }
+        if (S.canWrite && scan === p.quickscan) box.append(h("button", { class: "btn sm ghost", type: "button", onclick: (e) => { e.stopPropagation(); quickScan(p); } }, "Scan again"));
+        body.append(box);
+      }
+    }
+  } else if (kind === "log") {
+    const open = S.openLogs.has(c.id);
+    const fmt = (d) => { const t = Date.parse(d); return isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""; };
+    if (c.date) head.firstChild.textContent = "Log · " + fmt(c.date);
+    const field = (key, label, mine) => {
+      const v = c[key] || "";
+      if (S.canWrite && open) {
+        const ta = h("textarea", { "aria-label": label, placeholder: label + "…", id: "log-" + key + "-" + c.id, rows: 2 });
+        ta.value = v; ta.addEventListener("input", () => autosize(ta));
+        ta.addEventListener("change", () => { const nv = ta.value.trim(); if (nv !== v) mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ [key]: nv })); });
+        ta.addEventListener("blur", () => { if (S.boardDirty) setTimeout(scheduleBoard, 0); });
+        requestAnimationFrame(() => autosize(ta));
+        return h("div", { class: "logsec" }, h("b", {}, label), ta);
+      }
+      return v ? h("div", { class: "logsec" }, h("b", {}, label), h("p", { class: mine ? "mine" : "" }, v)) : null;
+    };
+    if (open) {
+      body.append(field("text", "Question"), field("thinking", "Where I was, what I was thinking", true), field("answer", "How it got resolved"), field("decision", "Decision"));
+    } else body.append(h("div", { class: "logq" }, c.text || "(new question)"));
+    const tog = h("button", { class: "logtoggle", type: "button", onclick: (e) => {
+      e.stopPropagation(); if (open) S.openLogs.delete(c.id); else S.openLogs.add(c.id);
+      const fresh = S.cards.find((x) => x.id === c.id) || c; const el2 = buildCard(fresh); el2.dataset.sig = ""; el.replaceWith(el2); drawEdges();
+    } }, open ? "Close" : "Read ▸");
+    body.append(tog);
+  } else {
+    const ta = h("textarea", { "aria-label": KIND[kind] + " card", placeholder: kind === "question" ? "What are you asking?" : kind === "reason" ? "Why did you move on?" : kind === "finding" ? "What did you find?" : kind === "source" ? "What is this source?" : kind === "claim" ? "What does the literature say?" : kind === "hypothesis" ? "What do you expect, and why?" : kind === "method" ? "How is it set up or measured?" : kind === "run" ? "What was run, and what came out?" : kind === "assumption" ? "What are you taking as true?" : kind === "next" ? "What comes next?" : "What is still unknown?", rows: 2, readonly: !S.canWrite, id: "card-" + c.id });
+    ta.value = c.text || "";
+    ta.addEventListener("input", () => autosize(ta));
+    ta.addEventListener("change", () => { const v = ta.value.trim(); if (v !== (c.text || "")) mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ text: v })); });
+    ta.addEventListener("blur", () => { if (S.boardDirty) setTimeout(scheduleBoard, 0); });
+    body.append(ta); requestAnimationFrame(() => autosize(ta));
+    if (kind === "claim") {
+      const n = claimChildren(c.id).length, open = claimIsOpen(c);
+      if (n) body.append(h("button", { class: "litbtn", type: "button", "aria-expanded": String(open), onclick: (e) => { e.stopPropagation(); toggleClaim(c); } },
+        h("span", {}, open ? "Hide literature" : "Supporting literature"), h("span", { class: "cnt" }, n + (open ? " ▴" : " ▾"))));
+      else body.append(h("div", { class: "meta" }, "Link papers to this claim by dragging its dot onto a paper card."));
+    }
+    if (kind === "source") {
+      const safe = /^https:\/\//i.test(c.url || "") ? c.url : "";
+      if (S.canWrite) {
+        const u = h("input", { class: "url", type: "url", placeholder: "https://… (report, paper page, repo)", "aria-label": "Source link", id: "url-" + c.id });
+        u.value = c.url || "";
+        u.addEventListener("change", () => { const v = u.value.trim(); if (v && !/^https:\/\//i.test(v)) { toast("Use a link that starts with https://"); return; } if (v !== (c.url || "")) mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ url: v })); });
+        u.addEventListener("blur", () => { if (S.boardDirty) setTimeout(scheduleBoard, 0); });
+        body.append(u);
+      }
+      if (safe) body.append(extLink(safe, "Open source ↗", "src"));
+    }
+  }
+  el.append(body);
+  if (S.canWrite) {
+    let armed = false, t;
+    const del = h("button", { class: "cx", type: "button", "aria-label": "Remove card", onclick: (e) => {
+      e.stopPropagation();
+      if (!armed) { armed = true; del.textContent = "Remove?"; t = setTimeout(() => { armed = false; del.textContent = "✕"; }, 3000); return; }
+      clearTimeout(t); removeCard(c.id);
+    } }, "✕");
+    head.append(del);
+    const handle = h("div", { class: "handle", title: "Drag onto another card to link" });
+    handle.addEventListener("pointerdown", (e) => startLink(e, c.id));
+    el.append(handle);
+    el.addEventListener("pointerdown", (e) => startDrag(e, el, c));
+  }
+  return el;
+}
+function cardBox(id) {
+  const el = $("#world").querySelector('.card[data-id="' + CSS.escape(id) + '"]'); if (!el) return null;
+  return { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0, w: el.offsetWidth, h: el.offsetHeight };
+}
+function curve(a, b) {
+  const dx = Math.max(50, Math.abs(b.x - a.x) / 2);
+  const p1 = { x: a.x + dx, y: a.y }, p2 = { x: b.x - dx, y: b.y };
+  return { d: `M${a.x},${a.y} C${p1.x},${p1.y} ${p2.x},${p2.y} ${b.x},${b.y}`, mid: { x: (a.x + 3 * p1.x + 3 * p2.x + b.x) / 8, y: (a.y + 3 * p1.y + 3 * p2.y + b.y) / 8 } };
+}
+function anchors(A, B) {
+  if (B.y > A.y + A.h + 24) { const a = { x: A.x + A.w / 2, y: A.y + A.h }, b = { x: B.x + B.w / 2, y: B.y - 2 }; return vcurve(a, b); }
+  if (B.y + B.h + 24 < A.y) { const a = { x: A.x + A.w / 2, y: A.y }, b = { x: B.x + B.w / 2, y: B.y + B.h + 2 }; return vcurve(a, b); }
+  return curve({ x: A.x + A.w, y: A.y + A.h / 2 }, { x: B.x - 2, y: B.y + B.h / 2 });
+}
+function vcurve(a, b) {
+  const dy = Math.max(40, Math.abs(b.y - a.y) / 2) * Math.sign(b.y - a.y || 1);
+  const p1 = { x: a.x, y: a.y + dy }, p2 = { x: b.x, y: b.y - dy };
+  // label sits near the child end (t = 0.8) so sibling labels don't stack under the parent
+  const t = 0.8, u = 1 - t, at = (k) => u * u * u * a[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * b[k];
+  return { d: `M${a.x},${a.y} C${p1.x},${p1.y} ${p2.x},${p2.y} ${b.x},${b.y}`, mid: { x: at("x"), y: at("y") - 6 } };
+}
+function drawEdges() {
+  const svg = $("#edges"), world = $("#world");
+  svg.querySelectorAll("path.e").forEach((p) => p.remove());
+  world.querySelectorAll(".elabel").forEach((el) => el.remove());
+  for (const e of S.edges) {
+    const A = cardBox(e.from), B = cardBox(e.to); if (!A || !B) continue;
+    const { d, mid } = anchors(A, B);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d); path.setAttribute("class", "e" + (e.kind === "next" ? " next" : "")); path.setAttribute("marker-end", "url(#arrow)");
+    svg.append(path);
+    if (e.kind && !e.label) continue;
+    if (!e.label && !S.canWrite) continue;
+    const lab = h("div", { class: "elabel" + (e.label ? "" : " empty"), style: `left:${mid.x}px;top:${mid.y}px` });
+    const showText = () => {
+      lab.textContent = ""; lab.className = "elabel" + (e.label ? "" : " empty");
+      const span = h("span", { title: e.label || "" }, e.label || (S.canWrite ? "+ why?" : ""));
+      lab.append(span);
+      if (S.canWrite) {
+        span.addEventListener("click", edit);
+        lab.append(h("button", { type: "button", "aria-label": "Remove link", onclick: () => mapWrite(() => S.db.doc("map/main/edges/" + e.id).delete()) }, "✕"));
+      }
+    };
+    const edit = () => {
+      lab.textContent = ""; lab.className = "elabel";
+      const inp = h("input", { "aria-label": "Why this link?", placeholder: "Why? e.g. the paper left this open", id: "edge-" + e.id });
+      inp.value = e.label || "";
+      const done = (save) => { const v = inp.value.trim(); if (save && v !== (e.label || "")) { e.label = v; mapWrite(() => S.db.doc("map/main/edges/" + e.id).update({ label: v })); } showText(); if (S.boardDirty) setTimeout(scheduleBoard, 0); };
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") inp.blur(); if (ev.key === "Escape") { inp.value = e.label || ""; inp.blur(); } });
+      inp.addEventListener("blur", () => done(true));
+      lab.append(inp); inp.focus();
+    };
+    showText();
+    lab.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    world.append(lab);
+    if (S.focusEdge === e.id) { S.focusEdge = null; edit(); }
+  }
+}
+function mapWrite(fn) { if (!S.canWrite || !S.db) return Promise.resolve(); return fn().catch((e) => toast(e?.code === "quota_exceeded" ? "The map is full. Remove some cards first." : "Couldn't save that change.")); }
+function viewCenter() { const b = $("#board"); return { x: (b.clientWidth / 2 - S.cam.x) / S.cam.z - 125, y: (b.clientHeight / 2 - S.cam.y) / S.cam.z - 60 }; }
+async function addCard(data) {
+  if (!S.canWrite || !S.db) { toast("The map can only be changed by its owner, inside Claude."); return; }
+  const c = viewCenter(), jitter = () => Math.round((Math.random() - 0.5) * 60);
+  const ref = S.db.collection("map/main/cards").doc();
+  const doc = { ...data, x: Math.round(c.x + jitter()), y: Math.round(c.y + jitter()), createdAt: Date.now() };
+  if (data.type !== "paper") { doc.text = ""; S.focusCard = ref.id; }
+  if (S.view !== "map") setView("map");
+  await mapWrite(() => ref.set(doc));
+}
+async function addLogCard(data, openIt) {
+  if (!S.canWrite || !S.db) { toast("The map can only be changed by its owner, inside Claude."); return; }
+  const logs = S.cards.filter((c) => c.kind === "log").sort((a, b) => (a.x || 0) - (b.x || 0));
+  const last = logs[logs.length - 1];
+  const ref = S.db.collection("map/main/cards").doc();
+  const c = viewCenter();
+  const doc = { type: "idea", kind: "log", text: "", thinking: "", answer: "", decision: "", date: new Date().toISOString().slice(0, 10), ...data,
+    x: last ? Math.round((last.x || 0) + 290) : Math.round(c.x), y: last ? Math.round(last.y || 0) : Math.round(c.y), createdAt: Date.now() };
+  if (openIt) { S.openLogs.add(ref.id); S.focusCard = ref.id; }
+  await mapWrite(() => ref.set(doc));
+  if (last) await mapWrite(() => S.db.collection("map/main/edges").doc().set({ from: last.id, to: ref.id, kind: "next", label: "", createdAt: Date.now() }));
+  return ref.id;
+}
+async function removeCard(id) {
+  for (const e of S.edges.filter((e) => e.from === id || e.to === id)) await mapWrite(() => S.db.doc("map/main/edges/" + e.id).delete());
+  await mapWrite(() => S.db.doc("map/main/cards/" + id).delete());
+}
+function centerOn(card) {
+  const b = $("#board"); const box = cardBox(card.id) || { x: card.x, y: card.y, w: 250, h: 120 };
+  S.cam.x = b.clientWidth / 2 - (box.x + box.w / 2) * S.cam.z; S.cam.y = b.clientHeight / 2 - (box.y + box.h / 2) * S.cam.z; applyCam();
+  const el = $("#world").querySelector('.card[data-id="' + CSS.escape(card.id) + '"]');
+  if (el) { el.classList.add("target"); setTimeout(() => el.classList.remove("target"), 1200); }
+}
+function fitMap() {
+  const boxes = S.cards.map((c) => cardBox(c.id)).filter(Boolean); const b = $("#board");
+  if (!boxes.length) { S.cam = { x: 40, y: 40, z: 1 }; applyCam(); return; }
+  const x0 = Math.min(...boxes.map((r) => r.x)), y0 = Math.min(...boxes.map((r) => r.y));
+  const x1 = Math.max(...boxes.map((r) => r.x + r.w)), y1 = Math.max(...boxes.map((r) => r.y + r.h));
+  const top = 56, y0b = Math.min(y0, FRAME_TOP); // include the stage headers
+  const z = Math.max(0.2, Math.min(1.2, Math.min((b.clientWidth - 60) / (x1 - x0), (b.clientHeight - top - 30) / (y1 - y0b))));
+  S.cam = { z, x: (b.clientWidth - (x1 - x0) * z) / 2 - x0 * z, y: top - y0b * z };
+  applyCam();
+}
+function toWorld(cx, cy) { const r = $("#board").getBoundingClientRect(); return { x: (cx - r.left - S.cam.x) / S.cam.z, y: (cy - r.top - S.cam.y) / S.cam.z }; }
+function startDrag(e, el, c) {
+  if (e.button !== 0 || e.target.closest("textarea,button,input,.handle,a")) return;
+  e.preventDefault(); e.stopPropagation();
+  const start = toWorld(e.clientX, e.clientY), ox = parseFloat(el.style.left) || 0, oy = parseFloat(el.style.top) || 0;
+  let moved = false; S.dragCard = c.id; el.setPointerCapture(e.pointerId);
+  const move = (ev) => { const p = toWorld(ev.clientX, ev.clientY); const nx = Math.round(ox + p.x - start.x), ny = Math.round(oy + p.y - start.y); if (Math.abs(nx - ox) + Math.abs(ny - oy) > 3) { moved = true; el.classList.add("dragging"); } el.style.left = nx + "px"; el.style.top = ny + "px"; drawEdges(); };
+  const up = () => {
+    el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+    el.classList.remove("dragging"); S.dragCard = null;
+    if (moved) { const x = parseFloat(el.style.left), y = parseFloat(el.style.top); c.x = x; c.y = y; mapWrite(() => S.db.doc("map/main/cards/" + c.id).update({ x, y })); }
+    if (S.boardDirty) scheduleBoard();
+  };
+  el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+}
+function startLink(e, fromId) {
+  e.preventDefault(); e.stopPropagation();
+  const A = cardBox(fromId); if (!A) return;
+  const a = { x: A.x + A.w, y: A.y + A.h / 2 };
+  const svg = $("#edges"); const temp = document.createElementNS("http://www.w3.org/2000/svg", "path"); temp.setAttribute("class", "temp"); svg.append(temp);
+  S.linking = fromId; let target = null;
+  const handle = e.currentTarget; handle.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const p = toWorld(ev.clientX, ev.clientY); temp.setAttribute("d", curve(a, p).d);
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(".card");
+    const id = hit && hit.dataset.id !== fromId ? hit.dataset.id : null;
+    if (target !== id) { $("#world").querySelectorAll(".card.target").forEach((x) => x.classList.remove("target")); target = id; if (hit && id) hit.classList.add("target"); }
+  };
+  const up = async () => {
+    handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+    temp.remove(); S.linking = null; $("#world").querySelectorAll(".card.target").forEach((x) => x.classList.remove("target"));
+    if (target && !S.edges.some((x) => x.from === fromId && x.to === target)) {
+      const ref = S.db.collection("map/main/edges").doc(); S.focusEdge = ref.id;
+      await mapWrite(() => ref.set({ from: fromId, to: target, label: "", createdAt: Date.now() }));
+    } else if (S.boardDirty) scheduleBoard();
+  };
+  handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+}
+function zoomAt(f, cx, cy) {
+  const b = $("#board").getBoundingClientRect(); const px = cx ?? b.left + b.width / 2, py = cy ?? b.top + b.height / 2;
+  const w = toWorld(px, py); const z = Math.max(0.25, Math.min(2, S.cam.z * f));
+  S.cam.z = z; S.cam.x = px - b.left - w.x * z; S.cam.y = py - b.top - w.y * z; applyCam();
+}
+function wireMap() {
+  $("#vMap").addEventListener("click", () => setView("map"));
+  $("#vReader").addEventListener("click", () => setView("reader"));
+  $("#addCards").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.kind === "paper") $("#fileIn").click(); else if (b.dataset.kind === "log") addLogCard({ text: "" }, true); else addCard({ type: "idea", kind: b.dataset.kind }); });
+  $("#mapIn").addEventListener("click", () => zoomAt(1.2)); $("#mapOut").addEventListener("click", () => zoomAt(1 / 1.2)); $("#mapFit").addEventListener("click", fitMap); $("#mapTidy").addEventListener("click", tidyColumns);
+  const board = $("#board");
+  board.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest(".card,.elabel,.boardtools,.stagestrip,.band-h button")) return;
+    const sx = e.clientX, sy = e.clientY, ox = S.cam.x, oy = S.cam.y;
+    board.setPointerCapture(e.pointerId); board.classList.add("panning");
+    const move = (ev) => { S.cam.x = ox + ev.clientX - sx; S.cam.y = oy + ev.clientY - sy; applyCam(); };
+    const up = () => { board.removeEventListener("pointermove", move); board.removeEventListener("pointerup", up); board.removeEventListener("pointercancel", up); board.classList.remove("panning"); };
+    board.addEventListener("pointermove", move); board.addEventListener("pointerup", up); board.addEventListener("pointercancel", up);
+  });
+  board.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+    else { S.cam.x -= e.deltaX; S.cam.y -= e.deltaY; applyCam(); }
+  }, { passive: false });
+  const v = store.get("cr-view");
+  setView(v === "reader" ? "reader" : "map");
+}
+
+function rezoom(f) {
+  if (!S.pdf) return;
+  S.zoom = Math.max(0.5, Math.min(2.5, S.zoom * f));
+  const p = S.curPage; layoutPages(); jumpTo(p, null, false);
+}
+
+boot();
+})();
+</script>
+
+<script src="settings.js"></script>
+</body>
+</html>

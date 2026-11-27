@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use Research Trailmap in your research, please cite it as below."
+title: "Research Trailmap: a research workspace for mapping a study from question to evidence"
+type: software
+authors:
+  - family-names: Majeed
+    given-names: Bisma
+license: MIT
+repository-code: "https://github.com/bismajeed/research-trailmap"
+keywords:
+  - research tools
+  - literature review
+  - research map
+  - reading research papers
+  - AI safety
