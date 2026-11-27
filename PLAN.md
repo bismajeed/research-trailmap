@@ -31,14 +31,14 @@ One codebase, two modes:
 
 ### Phase 1: make it run standalone
 - [x] Project folder and plan
-- [ ] `platform.js`: local storage, local PDF storage, Claude calls with the user's own key (official Anthropic SDK, browser mode)
-- [ ] Settings panel: API key, model, export/import the whole map as a file, "Start my own map"
-- [ ] Demo: load the author's research map on first visit
-- [ ] Rename the app to Research Trailmap; add "Created by Bisma Majeed" to the footer
+- [x] `platform.js`: local storage, local PDF storage, Claude calls with the user's own key (official Anthropic SDK, browser mode). *AI calls not yet tested with a real key.*
+- [x] Settings panel: API key, model, export/import the whole map as a file, "Start my own map"
+- [x] Demo: load the author's research map on first visit (79 records; no PDFs, no private notes)
+- [x] Renamed to Research Trailmap; "by Bisma Majeed" in the header and credits in Settings
 
 ### Phase 2: make it presentable
 - [ ] README with screenshots and a short GIF, how to use it, privacy notes
-- [ ] `LICENSE`, `CITATION.cff`, `CONTRIBUTING.md`, issue templates
+- [ ] `LICENSE` ✓, `CITATION.cff` ✓, `CONTRIBUTING.md`, issue templates
 - [ ] Welcome screen for first-time users
 
 ### Phase 3: release
