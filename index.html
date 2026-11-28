@@ -382,6 +382,7 @@ img{max-width:100%}
     <button class="btn" id="placeBtn" style="margin-left:6px" aria-pressed="false" title="Click this, then click anywhere on a page to pin a note">Sticky note</button>
   </div>
   <span class="byline settings-btn">by <a href="https://github.com/bismajeed" target="_blank" rel="noopener">Bisma Majeed</a></span>
+  <button class="btn" id="presentBtn" type="button" title="Play an animated tour of this map">▶ Present</button>
   <button class="btn" id="settingsBtn" type="button">Settings</button>
   <div class="demo-banner" id="demoBanner" hidden style="flex-basis:100%">
     <span>You're exploring an <b>example map</b>: Bisma Majeed's research on same-family favouritism in AI agents.</span>
@@ -1469,7 +1470,7 @@ function renderBands() {
     });
     const pill = h(editable ? "button" : "span", { class: "stpill st-" + st.status, type: editable ? "button" : null, title: editable ? "Click to change status" : null, onclick: editable ? () => cycleStage(i) : null },
       h("span", { class: "d" }), ST_LABEL[st.status] || "To do");
-    const band = h("div", { class: "band", style: `left:${st.x + 12}px;top:${FRAME_TOP}px;width:${st.w - 24}px;height:${bottom - FRAME_TOP}px;--sc:${STAGE_COLORS[i % STAGE_COLORS.length]}` },
+    const band = h("div", { class: "band", "data-stage": st.key, style: `left:${st.x + 12}px;top:${FRAME_TOP}px;width:${st.w - 24}px;height:${bottom - FRAME_TOP}px;--sc:${STAGE_COLORS[i % STAGE_COLORS.length]}` },
       h("div", { class: "band-h" }, h("div", { class: "row1" }, h("span", { class: "no" }, String(i + 1)), h("div", { class: "nm", title: st.label }, st.label), pill),
         h("div", { class: "sub" }, st.sub || ""), take));
     world.prepend(band);
@@ -1478,7 +1479,7 @@ function renderBands() {
   if (logs.length) {
     const x0 = Math.min(...logs.map(({ b }) => b.x)) - 28, x1 = Math.max(...logs.map(({ b }) => b.x + b.w)) + 28;
     const y0 = Math.min(...logs.map(({ b }) => b.y)) - 80, y1 = Math.max(...logs.map(({ b }) => b.y + b.h)) + 30;
-    world.prepend(h("div", { class: "band", style: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;--sc:#4f5d70` },
+    world.prepend(h("div", { class: "band", "data-stage": "journey", style: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;--sc:#4f5d70` },
       h("div", { class: "lane-h" }, h("span", { class: "nm" }, "Journey log"), h("span", { class: "sub" }, "Every question I asked, and how it got resolved, in order"))));
   }
 }
@@ -1785,11 +1786,11 @@ function drawEdges() {
     const A = cardBox(e.from), B = cardBox(e.to); if (!A || !B) continue;
     const { d, mid } = anchors(A, B);
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", d); path.setAttribute("class", "e" + (e.kind === "next" ? " next" : "")); path.setAttribute("marker-end", "url(#arrow)");
+    path.setAttribute("d", d); path.setAttribute("class", "e" + (e.kind === "next" ? " next" : "")); path.dataset.from = e.from; path.dataset.to = e.to; path.setAttribute("marker-end", "url(#arrow)");
     svg.append(path);
     if (e.kind && !e.label) continue;
     if (!e.label && !S.canWrite) continue;
-    const lab = h("div", { class: "elabel" + (e.label ? "" : " empty"), style: `left:${mid.x}px;top:${mid.y}px` });
+    const lab = h("div", { class: "elabel" + (e.label ? "" : " empty"), "data-from": e.from, "data-to": e.to, style: `left:${mid.x}px;top:${mid.y}px` });
     const showText = () => {
       lab.textContent = ""; lab.className = "elabel" + (e.label ? "" : " empty");
       const span = h("span", { title: e.label || "" }, e.label || (S.canWrite ? "+ why?" : ""));
@@ -1930,10 +1931,13 @@ function rezoom(f) {
   const p = S.curPage; layoutPages(); jumpTo(p, null, false);
 }
 
+// small handle for the presentation tour (tour.js)
+window.RTApp = { S, applyCam, fitMap, renderBoard, cardBox, toggleClaim, claimIsOpen, setView, stageOf };
 boot();
 })();
 </script>
 
 <script src="settings.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>
