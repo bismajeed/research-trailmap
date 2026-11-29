@@ -10,6 +10,12 @@ No server, no account, no build step. Your data stays on your computer.
 ![Status: v0.1 in progress](https://img.shields.io/badge/status-v0.1%20in%20progress-orange)
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 
+## Demo
+
+[![Research Trailmap demo: an animated tour of a research map, stage by stage](docs/demo.gif)](docs/demo.mp4)
+
+*A sped-up preview of **Present mode** walking through the example map. [▶ Watch the full demo video (1:35, 1080p MP4)](docs/demo.mp4)*
+
 ---
 
 ## Why
@@ -106,6 +112,7 @@ platform.js              Storage (IndexedDB) and AI calls (Anthropic SDK) behind
 settings.js              Settings panel: API key, model, export/import, "Start my own map"
 tour.js                  Present mode: the animated tour of the map
 demo/research-map.json   The example map loaded on first visit (links only, no PDFs)
+docs/demo.mp4, demo.gif  Demo video and README preview
 CITATION.cff             Citation details (powers GitHub's "Cite this repository")
 PLAN.md                  Roadmap and design decisions
 ```
