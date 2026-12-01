@@ -12,9 +12,9 @@ No server, no account, no build step. Your data stays on your computer.
 
 ## Demo
 
-[![Research Trailmap demo: an animated tour of a research map, stage by stage](docs/demo.gif)](docs/demo.mp4)
+[![Research Trailmap demo: the research map, opening a paper from arXiv, the guided walkthrough, and asking a question](docs/demo.gif)](docs/demo.mp4)
 
-*A sped-up preview of **Present mode** walking through the example map. [▶ Watch the full demo video (1:35, 1080p MP4)](docs/demo.mp4)*
+*A sped-up preview of **Present mode**: the map, a Quick scan, opening a paper from arXiv, the guided walkthrough, page quotes, and asking a question. [▶ Watch the full demo video (0:57, 1080p MP4)](docs/demo.mp4)*
 
 ---
 
@@ -41,6 +41,7 @@ Lay out your study in stages:
 Each stage has a status (to do, doing, done) and a one-line takeaway. Claims sit above the papers that support or challenge them. Labelled arrows connect cards so the reasoning stays visible.
 
 ### 📄 Paper reader
+- **Open papers straight from arXiv.** Click **arXiv · read** on a paper card and the PDF opens in the reader. No downloading or uploading needed.
 - **Guided walkthrough** of any PDF: what it asks, how it was done, and the results in plain words, with every number explained.
 - **Answers with page quotes.** Ask a question and get an answer with clickable quotes. Each quote is **checked against the paper's real text**, so you can see at once if it was made up.
 - Highlights, sticky notes, and saved reading progress.
@@ -56,7 +57,7 @@ An animated tour of your map, stage by stage, for lab meetings and talks. Click 
 
 ## Try it
 
-The app opens with an **example map**: the author's own pilot study on *same-family favouritism in AI agents* (do AI models favour agents from their own model family?). It shows a real project from literature review to findings and limitations. The study's report is at [bismajeed/same-family-favouritism](https://github.com/bismajeed/same-family-favouritism).
+The app opens with an **example map**: the author's own pilot study on *same-family favouritism in AI agents* (do AI models favour agents from their own model family?). It shows a real project from literature review to findings and limitations. Open *Welfare Regard in Multi-Agent Systems* from its card to see a finished walkthrough, answered questions and a highlight, all with page quotes checked against the paper. No API key needed. The study's report is at [bismajeed/same-family-favouritism](https://github.com/bismajeed/same-family-favouritism).
 
 When you are ready, click **Start my own map** to clear the example and begin yours.
 
@@ -111,7 +112,7 @@ index.html               The app: map, reader, quick scan, journey log (UI + log
 platform.js              Storage (IndexedDB) and AI calls (Anthropic SDK) behind one interface
 settings.js              Settings panel: API key, model, export/import, "Start my own map"
 tour.js                  Present mode: the animated tour of the map
-demo/research-map.json   The example map loaded on first visit (links only, no PDFs)
+demo/research-map.json   The example map loaded on first visit (links and sample answers, no PDFs)
 docs/demo.mp4, demo.gif  Demo video and README preview
 CITATION.cff             Citation details (powers GitHub's "Cite this repository")
 PLAN.md                  Roadmap and design decisions

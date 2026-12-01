@@ -872,7 +872,7 @@ function trackPage() {
   const y = v.scrollTop + v.clientHeight * 0.3;
   let cur = 1;
   for (const el of S.pageEls) { if (el.offsetTop <= y) cur = +el.dataset.page; else break; }
-  if (cur !== S.curPage) { S.curPage = cur; $("#pageIn").value = cur; $("#quick [data-page]").dataset.page = cur; schedulePageSave(); }
+  if (cur !== S.curPage) { S.curPage = cur; $("#pageIn").value = cur; const qp = $("#quick [data-mode=page]"); if (qp) qp.dataset.page = cur; schedulePageSave(); }
 }
 function schedulePageSave() {
   if (!S.paper || !S.canWrite) return;
@@ -1383,7 +1383,7 @@ function renderLib() {
       h("div", { class: "bar", "aria-label": steps + " of " + STEPS.length + " walkthrough steps read" }, h("i", { style: "width:" + Math.round((steps / STEPS.length) * 100) + "%" })),
       h("div", { class: "meta" }, paperMeta(p)),
       h("div", { class: "acts" },
-        p.assetId ? h("button", { class: "btn sm primary", onclick: () => openFromMap(p.id) }, "Open")
+        p.assetId || canFetchArxiv(p) ? h("button", { class: "btn sm primary", onclick: () => openFromMap(p.id) }, p.assetId ? "Open" : "arXiv · read")
           : (S.canWrite ? h("button", { class: "btn sm primary", onclick: () => attachPdf(p) }, "Attach PDF") : h("span", { class: "tag todo" }, "Reading list")),
         /^https:\/\//i.test(p.url || "") ? extLink(p.url, p.arxiv ? "arXiv ↗" : "Link ↗") : null,
         onMap ? h("button", { class: "btn sm", onclick: () => centerOn(onMap) }, "Show on map")
@@ -1415,11 +1415,31 @@ function attachPdf(p) {
   });
   inp.click();
 }
+// arXiv papers: download the PDF straight from arxiv.org (it allows this) and keep it in the library.
+const canFetchArxiv = (p) => !!(p?.arxiv && S.assets && S.canWrite && S.db);
+async function loadFromArxiv(p) {
+  if (!canFetchArxiv(p)) return false;
+  try {
+    const res = await fetch("https://arxiv.org/pdf/" + encodeURIComponent(p.arxiv));
+    if (!res.ok) throw new Error("http " + res.status);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") throw new Error("not a pdf");
+    const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise; const pages = doc.numPages; doc.destroy();
+    const up = await S.assets.upload(new Blob([bytes], { type: "application/pdf" }), { type: "application/pdf" });
+    await S.db.doc("papers/" + p.id).update({ assetId: up.id, pages });
+    p.assetId = up.id; p.pages = pages;
+    return true;
+  } catch (e) { console.warn("arXiv download failed", e); return false; }
+}
 async function openFromMap(pid, page, quote) {
   const p = S.papers.find((x) => x.id === pid); if (!p) return;
-  if (!p.assetId) { toast("Attach this paper's PDF to read it here."); return; }
+  if (!p.assetId && !canFetchArxiv(p)) { toast("Attach this paper's PDF to read it here."); return; }
   S.view = "reader"; document.body.dataset.view = "reader"; store.set("cr-view", "reader");
   $("#vMap").setAttribute("aria-selected", "false"); $("#vReader").setAttribute("aria-selected", "true");
+  if (!p.assetId) {
+    showLoading("Opening “" + (p.title || "the paper") + "” from arXiv…");
+    if (!(await loadFromArxiv(p))) { showLoading("This paper couldn't be downloaded from arXiv. Check your connection, or use the ↗ link to open it on arxiv.org."); return; }
+  }
   if (S.paper?.id !== pid || !S.pdf) await openPaper(p);
   else if (Math.abs(fitScale() - S.scale) > 0.01) layoutPages();
   if (page) jumpTo(page, quote || null, !!quote);
@@ -1666,18 +1686,26 @@ function buildCard(c) {
             r.t === "n" ? h("span", { class: "n" }, r.text) : "“" + r.text + "”", " · p. " + r.page));
           body.append(learned);
         }
-      } else body.append(h("div", { class: "pmeta" }, h("span", { class: "tag todo" }, "Reading list"), h("span", { class: "meta" }, "PDF not added yet")));
+      } else body.append(h("div", { class: "pmeta" }, h("span", { class: "tag todo" }, "Reading list"), h("span", { class: "meta" }, canFetchArxiv(p) ? "Opens from arXiv" : "PDF not added yet")));
       const acts = h("div", { class: "acts" });
       const scan = p.quickscan || S.localScans[p.id];
       const scanOpen = S.openScan.has(p.id), busy = S.scanning.has(p.id);
-      acts.append(h("button", { class: "btn sm scanbtn", type: "button", "aria-expanded": String(!!scan && scanOpen), "aria-disabled": String(!p.assetId || busy),
-        title: p.assetId ? "What it is, what they did, what they found" : "Attach the PDF first",
-        onclick: (e) => { e.stopPropagation(); if (!p.assetId) { toast("Attach this paper's PDF first, then Quick scan can read it."); return; } if (busy) return;
-          if (scan) { if (scanOpen) S.openScan.delete(p.id); else S.openScan.add(p.id); renderBoard(); } else quickScan(p); } },
-        busy ? "Scanning…" : scan ? (scanOpen ? "Hide scan" : "Quick scan ▾") : p.assetId ? "Quick scan" : "Quick scan (attach PDF first)"));
-      if (p.assetId) acts.append(h("button", { class: "btn sm primary", type: "button", onclick: () => openFromMap(p.id) }, "Open paper"));
+      const readable = !!p.assetId || canFetchArxiv(p);
+      acts.append(h("button", { class: "btn sm scanbtn", type: "button", "aria-expanded": String(!!scan && scanOpen), "aria-disabled": String((!scan && !readable) || busy),
+        title: scan || readable ? "What it is, what they did, what they found" : "Attach the PDF first",
+        onclick: async (e) => { e.stopPropagation(); if (busy) return;
+          if (scan) { if (scanOpen) S.openScan.delete(p.id); else S.openScan.add(p.id); renderBoard(); return; }
+          if (!p.assetId) {
+            if (!canFetchArxiv(p)) { toast("Attach this paper's PDF first, then Quick scan can read it."); return; }
+            toast("Getting the paper from arXiv…");
+            if (!(await loadFromArxiv(p))) { toast("This paper couldn't be downloaded from arXiv."); return; }
+          }
+          quickScan(p); } },
+        busy ? "Scanning…" : scan ? (scanOpen ? "Hide scan" : "Quick scan ▾") : readable ? "Quick scan" : "Quick scan (attach PDF first)"));
+      if (p.arxiv && readable) acts.append(h("button", { class: "btn sm primary arxivbtn", type: "button", title: "Read this paper here, with the walkthrough and questions", onclick: (e) => { e.stopPropagation(); openFromMap(p.id); } }, "arXiv · read"));
+      else if (p.assetId) acts.append(h("button", { class: "btn sm primary", type: "button", onclick: () => openFromMap(p.id) }, "Open paper"));
       else if (S.canWrite) acts.append(h("button", { class: "btn sm primary", type: "button", onclick: () => attachPdf(p) }, "Attach PDF"));
-      if (/^https:\/\//i.test(p.url || "")) acts.append(extLink(p.url, p.arxiv ? "arXiv ↗" : "Link ↗"));
+      if (/^https:\/\//i.test(p.url || "")) acts.append(extLink(p.url, p.arxiv ? "↗" : "Link ↗"));
       body.append(acts);
       if (scan && scanOpen) {
         const sec = (label, text) => text ? h("div", { class: "sec" }, h("b", {}, label), h("p", {}, text)) : null;
@@ -1932,7 +1960,7 @@ function rezoom(f) {
 }
 
 // small handle for the presentation tour (tour.js)
-window.RTApp = { S, applyCam, fitMap, renderBoard, cardBox, toggleClaim, claimIsOpen, setView, stageOf };
+window.RTApp = { S, applyCam, fitMap, renderBoard, cardBox, toggleClaim, claimIsOpen, setView, stageOf, openFromMap, openStep, setMode, renderAnswer, jumpTo, STEPS, allNotes, h };
 boot();
 })();
 </script>
